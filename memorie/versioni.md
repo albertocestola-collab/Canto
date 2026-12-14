@@ -2,6 +2,6 @@
 name: versioni
 description: Versioni dell'app (CACHE in sw.js) e cosa è cambiato
 ---
-- `canto-v1` (14/12/2026): tappa 1. Repertorio, parser, traspositore, Dati, PWA. 143 prove in test.html.
+- `canto-v1` (14/12/2026): tappa 1. Repertorio, parser, traspositore, Dati, PWA. 143 prove in test.html. Pubblicata su GitHub Pages lo stesso giorno.
 
 **Come si usa:** a ogni modifica dell'app si alza il numero in `sw.js` e si aggiunge una riga qui.

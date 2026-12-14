@@ -3,8 +3,9 @@
 Aggiornato: 14/12/2026 · versione `canto-v1`
 
 ## Tappe
-- [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta e provata in locale; **in attesa**: repository GitHub e prima pubblicazione,
-      poi la prova di Alberto sul telefono e sul PC.
+- [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta, provata in locale e **pubblicata** il 14/12/2026
+      su https://albertocestola-collab.github.io/Canto/ (143 prove passate anche online).
+      **In attesa**: la prova di Alberto sul telefono e sul PC, e il suo ok per la tappa 2.
   PWA (manifest, icone, service worker), IndexedDB `canto-db`, Repertorio (incolla con parser e anteprima, righe dubbie,
   vista del brano, traspositore con notazione italiana/anglosassone e diesis/bemolle dalla tonalità, metadati, ricerca),
   Dati (backup e importazione con anteprima, spazio usato, notazione, tema), due brani di pubblico dominio, `test.html` (143 prove).
