@@ -158,6 +158,38 @@ function run(C){
   eq('riga senza accordi',L[4].hasCh,false);
   eq('accordo da solo a fine riga',C.wordsOf(C.parseChordPro('ciao [G]')[0].segs),[[{c:'',t:'ciao '}],[{c:'G',t:''}]]);
   eq('annotazione [*x2] non è un accordo da trasporre',C.transposeChord('*x2',2,{nt:'orig',acc:'#'}),'*x2');
+
+  /* --- la mia tonalità: semitoni tra due tonalità (la strada più corta) --- */
+  eq('da Sol a La = +2',C.semisBetween('Sol','La'),2);
+  eq('da G a F = −2',C.semisBetween('G','F'),-2);
+  eq('da C a F# = +6',C.semisBetween('C','F#'),6);
+  eq('da Am a Em = −5',C.semisBetween('Am','Em'),-5);
+  eq('da Do a Do = 0',C.semisBetween('Do','C'),0);
+  eq('tonalità non valida',C.semisBetween('boh','G'),null);
+  eq('nome: G +2',C.keyName('G',2,'orig','auto'),'A');
+  eq('nome: Sol −2',C.keyName('Sol',-2,'orig','auto'),'Fa');
+  eq('nome: Em +1 in italiano',C.keyName('Em',1,'it','auto'),'Fam');
+  eq('nome: G senza spostamento in italiano',C.keyName('G',0,'it','auto'),'Sol');
+  eq('nome: Do −1 forzato diesis',C.keyName('Do',-1,'orig','#'),'Si');
+
+  /* --- capotasto: le forme da suonare sono gli accordi abbassati del capo --- */
+  const shape=(c,key,sound,capo)=>C.transposeChord(c,sound-capo,{nt:'orig',acc:C.accFor(key,sound-capo,'auto')});
+  eq('Sol, capo 2: forme di Fa',C.keyName('G',0-2,'orig','auto'),'F');
+  eq('Sol, capo 2: D si suona come C',shape('D','G',0,2),'C');
+  eq('Sol, capo 2: B7 si suona come A7',shape('B7','G',0,2),'A7');
+  eq('Sol, capo 2: Em si suona come Dm',shape('Em','G',0,2),'Dm');
+  eq('La, capo 3: forme di Fa#',C.keyName('A',-3,'orig','auto'),'F#');
+  eq('La, capo 3: C#m si suona come A#m (in Fa# si usano i diesis)',shape('C#m','A',0,3),'A#m');
+  eq('Sol +2 (La), capo 2: forme di Sol',C.keyName('Sol',2-2,'orig','auto'),'Sol');
+  eq('Sol +2 (La), capo 2: Re resta Re',shape('Re','Sol',2,2),'Re');
+
+  /* --- file ChordPro di un brano --- */
+  const brano={title:'Prova {strana}',artist:'Io',key:'G',capo:2,bpm:90,cp:'[G]ciao [C]mondo'};
+  const cho=C.songToChordPro(brano);
+  eq('ChordPro con i metadati',cho,'{title: Prova  strana}\n{artist: Io}\n{key: G}\n{capo: 2}\n{tempo: 90}\n\n[G]ciao [C]mondo\n');
+  const back=C.convertToChordPro(cho);
+  eq('andata e ritorno del file',[back.chordPro,back.title,back.artist,back.key,back.capo,back.bpm,back.cp],[true,'Prova  strana','Io','G',2,90,'[G]ciao [C]mondo']);
+  eq('senza metadati: solo il testo',C.songToChordPro({cp:'[C]la'}),'[C]la\n');
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

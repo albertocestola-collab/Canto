@@ -1,7 +1,7 @@
 // Fa funzionare Canto anche senza connessione: tiene una copia dei file dell'app (font compresi)
 // e la aggiorna in background quando c'è rete. I tuoi brani stanno in IndexedDB e non passano da qui.
 // A ogni modifica dell'app cambia il numero qui sotto: così il telefono sa che c'è una versione nuova.
-const CACHE = 'canto-v1';
+const CACHE = 'canto-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',

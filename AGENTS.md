@@ -50,19 +50,30 @@ All'avvio `navigator.storage.persist()`; la pagina Dati mostra lo spazio con `na
 
 Un brano (`normSong()` in index.html ripulisce sempre i dati, anche quelli importati):
 ```
-{ id, title, artist, key, myKey, capo, bpm, tags:[], note, cp, esempio, created, updated }
+{ id, title, artist, key, myKey, capo, bpm, vel, tags:[], note, cp, esempio, created, updated }
 ```
 - `cp` è il corpo in **ChordPro** senza le direttive dei metadati (titolo, artista, tonalità, capo e tempo stanno nei campi).
 - `key` = tonalità originale come scritta («Sol», «Am»); se manca, si stima dal primo accordo (`guessKey`).
-- `myKey` e `tags` esistono già ma si usano dalla tappa 2.
+- `myKey` = «la mia tonalità» (come nome, es. «A»): all'apertura il brano si mostra già trasposto lì (`trInit`).
+- `capo` = il capotasto che usi tu: gli accordi mostrati sono le **forme da suonare** (trasposti di `suono − capo`),
+  e un riquadro dice «Capo 2: suoni in La, con le forme di Sol». `trOpts()` dà `sound` (quello che suoni) e `semis` (le forme).
+- `vel` = velocità dello scorrimento nel palco (pixel al secondo, 0 = 30 di base), salvata per brano.
+- `tags`: liberi, separati da virgola nell'editor; suggeriti «da studiare», «pronta», «falsetto» e quelli già usati.
 
-Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
+**Scalette**: stanno nelle impostazioni, chiave `scalette` = lista di `{ id, nome, brani:[id…], creata, aggiornata }`
+(niente archivio nuovo: il database resta alla versione 1). `normSc()` le ripulisce. Eliminare un brano lo toglie dalle scalette;
+i brani che non esistono più vengono ignorati (`scIds`).
+
+Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `scalette`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
 sono già stati aggiunti una volta: se Alberto li cancella non tornano).
-Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo), `ct-tab`.
+Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo),
+`ct-pdim` (grandezza del testo nel palco), `ct-tab`.
 
 **Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, sessioni, scalette, impostazioni}`.
 L'importazione mostra un'anteprima («aggiungo X, ne sostituisco Y, Z già uguali») e non cancella mai niente.
-Brani con lo stesso `id` vengono sostituiti dalla versione del file. Dalle impostazioni importa solo `notazione`, e solo se non è già scelta.
+Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file. Dalle impostazioni importa solo `notazione`, e solo se non è già scelta.
+Un **singolo brano** si salva come `.cho` (⋯ Altro → «Salva come file ChordPro», `songToChordPro`) e si apre da «Incolla un brano» →
+«Oppure apri un file»: passa dallo stesso controllo del testo incollato.
 Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
 
 ## Come è organizzato `index.html`
@@ -79,8 +90,15 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
      Sezioni (`Ritornello:`, `[Chorus]`, `Strofa 2`, `Rit.` da solo = `{chorus}`).
    - `parseChordPro`, `wordsOf`: righe pronte da disegnare; ogni parola è un blocco che non va a capo,
      così l'accordo non si stacca dalla sua sillaba.
+   - `semisBetween` (la strada più corta tra due tonalità, −5…+6), `keyName` (nome della tonalità spostata), `songToChordPro`.
 2. **App**: database, stato `S`, pagine (`repHTML`, `songViewHTML`, `editHTML`, `datiHTML`), azioni in `ACT`
    (i pulsanti hanno `data-act`, un solo gestore dei clic), avvio in `boot()`.
+   Viste del Repertorio (`S.view`): `list` (con `S.list` = `brani` | `scalette`), `song` (con `sc` e `i` se aperto da una scaletta),
+   `edit`, `scaletta`.
+3. **Palco** (`P`, `palcoOpen`/`palcoClose`): strato a tutto schermo sopra l'app. Scorrimento con `requestAnimationFrame`
+   calcolato dal tempo passato (non dai fotogrammi); un tocco sul testo mette in pausa; se sposti il testo con il dito riparte da lì.
+   Schermo acceso con la Wake Lock API (ripresa quando l'app torna visibile); schermo intero sul PC (non nell'app installata).
+   Tastiera e pedali Bluetooth: spazio = scorri/pausa, ←/→ = brano prima/dopo, ↑/↓ o PagSu/PagGiù = mezza pagina, Esc = esci.
    Con `index.html?prove` l'app non parte (niente database né service worker): serve a `test.html`.
 
 ## Limiti dell'iPhone (da tenere a mente)
