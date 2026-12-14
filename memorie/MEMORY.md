@@ -1,0 +1,10 @@
+# Memorie di Canto (indice)
+
+Un fatto per file. Prima di aggiungerne uno, controlla se ce n'è già uno da aggiornare.
+
+- [Utente e voce](utente.md) — chi è Alberto, voce, chitarra, come parlargli (solo sul disco, fuori da git)
+- [Versioni](versioni.md) — numero di CACHE e cosa è cambiato in ogni versione
+- [Notazione e diesis/bemolle](decisione-notazione.md) — «come scritto» di base, regola dei bemolle, Do maggiore con bemolle
+- [Parser: come decide](decisione-parser.md) — soglie tra accordi e testo, italiani con la maiuscola
+- [Prove nel browser](prove-service-worker.md) — il service worker serve la copia: toglierlo prima di ricaricare
+- [Problemi aperti](problemi-aperti.md) — cose note da sistemare o da verificare sull'iPhone

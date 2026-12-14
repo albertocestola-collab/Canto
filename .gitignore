@@ -1,0 +1,6 @@
+.claude/
+*.json.bak
+canto-backup-*.json
+Thumbs.db
+desktop.ini
+memorie/utente.md

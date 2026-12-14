@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canto · prove automatiche</title>
+<meta name="robots" content="noindex">
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:16px;background:#15110C;color:#F3EADF}
+h1{font-size:1.3rem}
+#sum{font-weight:700;font-size:1.1rem;margin:8px 0 16px}
+.ok{color:#8FD19E}.ko{color:#F08A7A}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid #3A3024;padding:4px 6px;text-align:left;vertical-align:top;font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre-wrap}
+th{font-family:system-ui,sans-serif}
+iframe{display:none}
+</style>
+</head>
+<body>
+<h1>Canto · prove automatiche</h1>
+<p>Questa pagina non è collegata dall'app: serve solo a controllare le funzioni di calcolo (traspositore, parser) dopo ogni modifica.</p>
+<div id="sum">Carico l'app…</div>
+<table><thead><tr><th></th><th>Prova</th><th>Atteso</th><th>Ottenuto</th></tr></thead><tbody id="out"></tbody></table>
+<iframe id="app" src="index.html?prove"></iframe>
+<script>
+'use strict';
+const rows=[];
+function eq(name,got,exp){
+  const g=JSON.stringify(got),e=JSON.stringify(exp);
+  rows.push({name,ok:g===e,exp:e,got:g});
+}
+function cell(t){const td=document.createElement('td');td.textContent=t;return td}
+function show(){
+  const out=document.getElementById('out');
+  const bad=rows.filter(r=>!r.ok);
+  for(const r of bad.concat(rows.filter(r=>r.ok))){
+    const tr=document.createElement('tr');
+    const st=cell(r.ok?'✓':'✗');st.className=r.ok?'ok':'ko';
+    tr.append(st,cell(r.name),cell(r.exp),cell(r.got));out.append(tr);
+  }
+  const s=document.getElementById('sum');
+  s.textContent=bad.length?bad.length+' prove fallite su '+rows.length:'Tutte le '+rows.length+' prove passate';
+  s.className=bad.length?'ko':'ok';
+  document.title=(bad.length?'✗ ':'✓ ')+document.title;
+  window.RISULTATO={totale:rows.length,fallite:bad.map(r=>r.name)};
+}
+function run(C){
+  /* --- riconoscere gli accordi --- */
+  const yes=['C','Am','G7','F#m','Bb/D','Cmaj7','Dsus4','Am7b5','E7sus4','Cadd9','Bdim','Faug','G+','C6','D9','Em11','F#m7b5','Ab','C-7','G7(b9)',
+             'Do','Lam','Sol7','Fa#m','Sib/Re','Re-','Mi7','Dom','LAm','SOL7','DO','Sib','Mib','La-7','Do/Sol','Sol7+','Fa#°'];
+  for(const c of yes)eq('accordo: '+c,!!C.parseChord(c),true);
+  const no=['Sole','Mia','Hello','la','do','mi','H','a','Am,','Dove','Fame','Solo','Lama','Canto','x2','Intro:','C/x','Do/G'];
+  for(const c of no)eq('non accordo: '+c,C.parseChord(c),null);
+  eq('Bb/D: nota e basso',(c=>[c.pc,c.bass.pc,c.nt])(C.parseChord('Bb/D')),[10,2,'en']);
+  eq('Sib/Re: nota e basso',(c=>[c.pc,c.bass.pc,c.nt])(C.parseChord('Sib/Re')),[10,2,'it']);
+  eq('Lam è minore',C.isMinor(C.parseChord('Lam')),true);
+  eq('La- è minore',C.isMinor(C.parseChord('La-')),true);
+  eq('Cmaj7 non è minore',C.isMinor(C.parseChord('Cmaj7')),false);
+
+  /* --- trasporre --- */
+  const T=(c,n,nt,acc)=>C.transposeChord(c,n,{nt,acc});
+  eq('C +2',T('C',2,'orig','#'),'D');
+  eq('Bb/D +2 (basso trasposto)',T('Bb/D',2,'orig','#'),'C/E');
+  eq('Sib/Re +2',T('Sib/Re',2,'orig','#'),'Do/Mi');
+  eq('Am +1 bemolle',T('Am',1,'orig','b'),'Bbm');
+  eq('Am +1 diesis',T('Am',1,'orig','#'),'A#m');
+  eq('Lam +1 bemolle',T('Lam',1,'orig','b'),'Sibm');
+  eq('G7 +5',T('G7',5,'orig','b'),'C7');
+  eq('E +1 bemolle',T('E',1,'orig','b'),'F');
+  eq('B +1',T('B',1,'orig','#'),'C');
+  eq('C −1',T('C',-1,'orig','#'),'B');
+  eq('C −13 = −1',T('C',-13,'orig','#'),'B');
+  eq('F#m7b5 +3 bemolle',T('F#m7b5',3,'orig','b'),'Am7b5');
+  eq('Hello resta com\'è',T('Hello',2,'orig','#'),'Hello');
+  eq('0 semitoni, come scritto: uguale',T('A#m',0,'orig','keep'),'A#m');
+  eq('0 semitoni, LAm resta LAm',T('LAm',0,'orig','keep'),'LAm');
+  eq('italiano → inglese: Lam',T('Lam',0,'en','keep'),'Am');
+  eq('italiano → inglese: La-7',T('La-7',0,'en','keep'),'Am7');
+  eq('italiano → inglese: Sib/Re',T('Sib/Re',0,'en','keep'),'Bb/D');
+  eq('inglese → italiano: F#m',T('F#m',0,'it','keep'),'Fa#m');
+  eq('inglese → italiano: Bb/D',T('Bb/D',0,'it','keep'),'Sib/Re');
+  eq('inglese → italiano: Cmaj7',T('Cmaj7',0,'it','keep'),'Domaj7');
+  eq('inglese → italiano +2: G/B',T('G/B',2,'it','#'),'La/Do#');
+
+  /* --- diesis o bemolle secondo la tonalità --- */
+  eq('Fa maggiore: bemolle',C.prefersFlats(5,false),true);
+  eq('Sol maggiore: diesis',C.prefersFlats(7,false),false);
+  eq('Re maggiore: diesis',C.prefersFlats(2,false),false);
+  eq('Mib maggiore: bemolle',C.prefersFlats(3,false),true);
+  eq('Re minore: bemolle',C.prefersFlats(2,true),true);
+  eq('Mi minore: diesis',C.prefersFlats(4,true),false);
+  eq('La minore: diesis',C.prefersFlats(9,true),false);
+  eq('in Fa (Do +5) il Sol +3 si scrive Sib',C.transposeChord('G',3,{nt:'orig',acc:C.accFor('C',5,'auto')}),'Bb');
+  eq('in Fa si scrive Sib (non La#)',C.transposeChord('La',1,{nt:'orig',acc:C.accFor('Mi',1,'auto')}),'Sib');
+  eq('accFor: 0 semitoni = come scritto',C.accFor('G',0,'auto'),'keep');
+  eq('accFor: forzato diesis',C.accFor('F',2,'#'),'#');
+  eq('accFor: Sol +2 → La (diesis)',C.accFor('G',2,'auto'),'#');
+  eq('accFor: Sol −2 → Fa (bemolle)',C.accFor('G',-2,'auto'),'b');
+
+  /* --- etichetta della tonalità --- */
+  eq('etichetta: da Sol a La, +2',C.keyLabel('Sol',2,'orig','auto'),'da Sol a La, +2');
+  eq('etichetta: G in italiano −2',C.keyLabel('G',-2,'it','auto'),'da Sol a Fa, −2');
+  eq('etichetta: Em +1',C.keyLabel('Em',1,'orig','auto'),'da Em a Fm, +1');
+  eq('etichetta: senza spostamento',C.keyLabel('Do',0,'orig','auto'),'Do');
+  eq('etichetta: tonalità sconosciuta',C.keyLabel('',3,'orig','auto'),'+3');
+
+  /* --- classificare le righe --- */
+  const K=l=>{const r=C.classifyLine(l);return [r.kind,!!r.dubious]};
+  eq('riga di accordi inglesi',K('Am        G      F   C'),['chords',false]);
+  eq('riga di accordi italiani',K('Do   Sol   Lam   Fa'),['chords',false]);
+  eq('accordi con basso e diesis',K('  F#m   Bb/D   Sib/Re  Re-'),['chords',false]);
+  eq('Intro: Am G x2',K('Intro: Am G x2'),['chords',false]);
+  eq('N.C. e battute',K('| Am | G | N.C. |'),['chords',false]);
+  eq('testo italiano con «Mi»',K('Mi sono svegliato presto'),['text',false]);
+  eq('testo italiano con «La»',K('La strada verso il mare'),['text',false]);
+  eq('testo inglese con «A»',K('A little more time'),['text',false]);
+  eq('testo con due accordi su quattro: dubbia',K('Am G e poi'),['text',true]);
+  eq('accordi con una parola strana: dubbia',K('Am G F boh'),['chords',true]);
+  eq('solo «La»: dubbia',K('La'),['chords',true]);
+  eq('riga vuota',K('   '),['empty',false]);
+  eq('sezione: Ritornello:',(r=>[r.kind,r.chorus,r.label])(C.classifyLine('Ritornello:')),['section',true,'Ritornello']);
+  eq('sezione: [Chorus]',(r=>[r.kind,r.chorus,r.label])(C.classifyLine('[Chorus]')),['section',true,'Ritornello']);
+  eq('sezione: Strofa 2',(r=>[r.kind,r.chorus,r.label])(C.classifyLine('Strofa 2')),['section',false,'Strofa 2']);
+  eq('sezione: (Verse 1)',(r=>[r.kind,r.label])(C.classifyLine('(Verse 1)')),['section','Strofa 1']);
+  eq('sezione: Rit.',(r=>[r.kind,r.chorus])(C.classifyLine('Rit.')),['section',true]);
+
+  /* --- incolla un brano → ChordPro --- */
+  const P=t=>C.convertToChordPro(t);
+  eq('accordo alla colonna giusta',P('Am       Dm\nCanto la sera').cp,'[Am]Canto la [Dm]sera');
+  eq('accordo dentro la parola',P('   G\nCammino').cp,'Cam[G]mino');
+  eq('accordo oltre la fine della riga',P('C          G\nciao').cp,'[C]ciao       [G]');
+  eq('tab diventano spazi',P('Am\tG\nabcdefghijk').cp,'[Am]abcdefgh[G]ijk');
+  eq('riga di soli accordi (intro)',P('Intro: Am G\n\nTesto').cp,'Intro: [Am]   [G]\n\nTesto');
+  eq('due righe di accordi di fila',P('Am G\nC   D\nla la la').cp,'[Am]   [G]\n[C]la l[D]a la');
+  eq('accordi italiani',P('Do      Sol\nVado al mare').cp,'[Do]Vado al [Sol]mare');
+  eq('x2 diventa annotazione',P('Am       x2\nCanto la sera').cp,'[Am]Canto la [*x2]sera');
+  eq('ritornello',P('Ritornello:\nG\nla la\n\nStrofa 2\nC\nciao').cp,'{start_of_chorus}\n[G]la la\n{end_of_chorus}\n\n{comment: Strofa 2}\n[C]ciao');
+  eq('«Rit.» da solo = ripeti il ritornello',P('C\nciao\n\nRit.\n\nD\nfine').cp,'[C]ciao\n\n{chorus}\n\n[D]fine');
+  eq('parentesi quadre nel testo diventano tonde',P('Am\nciao [voce]').cp,'[Am]ciao (voce)');
+  const t1=P('Canzone di prova - Io\n\nC          G\nPrima riga qui');
+  eq('titolo e artista dalla prima riga',[t1.title,t1.artist],['Canzone di prova','Io']);
+  eq('tonalità stimata dal primo accordo',t1.key,'C');
+  eq('il titolo non resta nel testo',t1.cp,'[C]Prima riga [G]qui');
+  const t2=P('Am\nuna riga\nAm G e poi\naltra riga');
+  eq('righe dubbie segnalate con il numero',t2.dub.map(d=>d.n),[3]);
+  eq('tonalità minore stimata',P('Lam    Fa\nuna sera').key,'Lam');
+  const t3=P('{title: Prova}\n{artist: Io}\n{key: G}\n{capo: 2}\n[G]ciao [C]mondo');
+  eq('ChordPro già pronto',[t3.chordPro,t3.title,t3.artist,t3.key,t3.capo,t3.cp],[true,'Prova','Io','G',2,'[G]ciao [C]mondo']);
+  eq('ChordPro: {soc} diventa {start_of_chorus}',P('{soc}\n[G]la\n{eoc}').cp,'{start_of_chorus}\n[G]la\n{end_of_chorus}');
+  eq('ChordPro senza direttive (solo quadre)',P('[Am]Una [G]sera\n[F]poi').chordPro,true);
+  eq('righe vuote ripetute ridotte a una',P('C\nuno\n\n\n\nD\ndue').cp,'[C]uno\n\n[D]due');
+
+  /* --- leggere il ChordPro e dividere in parole --- */
+  const L=C.parseChordPro('{comment: Strofa}\n[Am]Can[G]to la sera\n\n{start_of_chorus}\nsolo testo\n{end_of_chorus}\n{chorus}');
+  eq('righe lette',L.map(l=>l.t),['comment','line','empty','soc','line','eoc','chorus']);
+  eq('segmenti della riga',L[1].segs,[{c:'Am',t:'Can'},{c:'G',t:'to la sera'}]);
+  eq('parole: l\'accordo resta sulla sillaba',C.wordsOf(L[1].segs),[[{c:'Am',t:'Can'},{c:'G',t:'to '}],[{c:'',t:'la '}],[{c:'',t:'sera'}]]);
+  eq('riga senza accordi',L[4].hasCh,false);
+  eq('accordo da solo a fine riga',C.wordsOf(C.parseChordPro('ciao [G]')[0].segs),[[{c:'',t:'ciao '}],[{c:'G',t:''}]]);
+  eq('annotazione [*x2] non è un accordo da trasporre',C.transposeChord('*x2',2,{nt:'orig',acc:'#'}),'*x2');
+}
+const fr=document.getElementById('app');
+fr.addEventListener('load',()=>{
+  const C=fr.contentWindow.CantoCore;
+  if(!C){document.getElementById('sum').textContent='Non trovo CantoCore dentro index.html';return}
+  try{run(C)}catch(e){rows.push({name:'ERRORE durante le prove',ok:false,exp:'',got:String(e&&e.stack||e)})}
+  show();
+});
+</script>
+</body>
+</html>

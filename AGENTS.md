@@ -1,0 +1,111 @@
+# Canto: come è fatta e come si lavora
+
+Web app per **cantare**: repertorio con gli accordi (ChordPro), riscaldamento vocale, quaderno dei testi.
+Si usa sull'**iPhone** (installata sulla Home) e sul **PC** Windows (Chrome o Edge).
+Pubblicata su `https://albertocestola-collab.github.io/Canto/`.
+
+## Con chi parli
+- Italiano semplice: Alberto non è uno sviluppatore. L'app deve far **iniziare con un tocco**
+  e non far mai sentire in colpa («si riparte da oggi»). Altri dettagli su di lui in `memorie/utente.md`
+  (solo sul disco: non va nel repository pubblico).
+- Si lavora **a tappe** (vedi STATO.md). Non iniziare una tappa senza che Alberto abbia detto che la precedente funziona.
+  Le correzioni che chiede si fanno subito.
+- Prima di una cosa grossa (funzione nuova, download, cambio del formato dei dati) proponila in una riga e aspetta il sì.
+  Le cose piccole e ovvie falle e dille.
+- Scaricare o installare qualcosa (anche un font) chiede il permesso: nome, provenienza, dimensione.
+
+## File
+| File | Cosa contiene |
+|---|---|
+| `index.html` | tutta l'app: HTML, CSS e JavaScript puro, niente framework, librerie o build |
+| `sw.js` | service worker: copia offline dei file dell'app; `const CACHE = 'canto-vN'` |
+| `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | installazione sulla Home |
+| `fonts/` | Bricolage Grotesque (titoli) e Atkinson Hyperlegible (testo), licenza OFL, copiati da Studio |
+| `test.html` | prove automatiche delle funzioni di calcolo; non è collegata dall'app e il service worker non la mette in copia |
+| `.nojekyll` | GitHub Pages serve i file così come sono |
+| `AGENTS.md`, `CLAUDE.md`, `STATO.md`, `memorie/` | note per le prossime chat |
+
+`.claude/` (configurazione del server locale per le prove) e `memorie/utente.md` (dati personali) non vanno nel repository: sono in `.gitignore`.
+
+## Regole che non si discutono
+- **Un solo `index.html`**, JavaScript puro. Accanto solo i file della tabella.
+- **Offline** dopo il primo caricamento. **Nessuna rete**: niente API, chiavi, account, CDN, analisi del traffico.
+  L'app non scarica e non cerca canzoni da nessun sito.
+- **Copyright**: mai testi o accordi di brani protetti nel codice, nei test o negli esempi.
+  Esempi solo di pubblico dominio (*Amazing Grace*, *Fra Martino*). Nei test si usano frasi inventate.
+- **Il repository è pubblico**: dentro non va mai niente di Alberto (brani, testi, registrazioni, backup).
+- **Stesso sito di altre app** (`Studio/`, `Daily/`): solo nomi propri.
+  Database `canto-db`; chiavi del localStorage con prefisso `ct-`; cache con prefisso `canto-`.
+  Il service worker cancella solo `k.startsWith('canto-') && k !== CACHE`.
+  Non leggere né toccare `studio-*`, `st-*`, `scheda-giornata-v1`, `sg-*`, `giornata-*`.
+- **Sicurezza**: tutto il testo passa da `esc()` prima di finire in `innerHTML`; mai `eval` o `new Function`;
+  mai `navigator.clipboard.readText()` (per incollare c'è un'area di testo). `writeText` va bene.
+- **A ogni modifica dell'app** cambia `CACHE` in `sw.js` (`canto-v1` → `canto-v2` …). Chi ha l'app aperta vede
+  la barra «C'è una versione nuova» con «Ricarica». La pagina Dati mostra la versione letta dalla cache.
+- Studio (`../app studio/Studio/`) si legge solo per riprendere stile e convenzioni. Non modificarla mai.
+
+## Dati (IndexedDB `canto-db`, versione 1)
+Archivi: `brani` (chiave `id`), `testi` (`id`), `audio` (`id`), `sessioni` (`id`), `impostazioni` (chiave `k`, valore `v`).
+All'avvio `navigator.storage.persist()`; la pagina Dati mostra lo spazio con `navigator.storage.estimate()`.
+
+Un brano (`normSong()` in index.html ripulisce sempre i dati, anche quelli importati):
+```
+{ id, title, artist, key, myKey, capo, bpm, tags:[], note, cp, esempio, created, updated }
+```
+- `cp` è il corpo in **ChordPro** senza le direttive dei metadati (titolo, artista, tonalità, capo e tempo stanno nei campi).
+- `key` = tonalità originale come scritta («Sol», «Am»); se manca, si stima dal primo accordo (`guessKey`).
+- `myKey` e `tags` esistono già ma si usano dalla tappa 2.
+
+Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
+sono già stati aggiunti una volta: se Alberto li cancella non tornano).
+Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo), `ct-tab`.
+
+**Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, sessioni, scalette, impostazioni}`.
+L'importazione mostra un'anteprima («aggiungo X, ne sostituisco Y, Z già uguali») e non cancella mai niente.
+Brani con lo stesso `id` vengono sostituiti dalla versione del file. Dalle impostazioni importa solo `notazione`, e solo se non è già scelta.
+Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
+
+## Come è organizzato `index.html`
+1. **`CantoCore`** (in cima allo script): funzioni pure, senza pagina né database. Le prova `test.html`.
+   - `parseChord`: accordi anglosassoni (`C Am G7 F#m Bb/D`) e italiani (`Do Lam Sol7 Fa#m Sib/Re Re-`, anche `LAm`, `SOL7`).
+     Gli italiani devono avere la maiuscola: `la`, `do`, `mi` minuscoli sono parole. Il suffisso deve essere riconoscibile
+     (`m`, `7`, `maj7`, `sus4`, `add9`, `m7b5`, `dim`, `°`, `+`, `-`…), così «Sole», «Solo», «Mia» non sono accordi.
+   - `transposeChord`, `accFor`, `prefersFlats`, `keyLabel`: diesis o bemolle scelti dalla tonalità di arrivo
+     (maggiori con i bemolle: Do, Fa, Sib, Mib, Lab, Reb; minori con i bemolle: Rem, Solm, Dom, Fam, Sibm, Mibm).
+     A 0 semitoni gli accordi restano come scritti. Il basso si traspone insieme all'accordo.
+   - `classifyLine`, `convertToChordPro`: testo con gli accordi sulla riga sopra → ChordPro, accordo alla colonna giusta,
+     tab = 8 spazi. Riga dubbia se è a metà tra accordi e testo; le righe dubbie si mostrano con il numero prima di salvare.
+     `x2`, `|`, `Intro:`, `N.C.` sono permessi nelle righe di accordi (`[*x2]` = annotazione, non si traspone).
+     Sezioni (`Ritornello:`, `[Chorus]`, `Strofa 2`, `Rit.` da solo = `{chorus}`).
+   - `parseChordPro`, `wordsOf`: righe pronte da disegnare; ogni parola è un blocco che non va a capo,
+     così l'accordo non si stacca dalla sua sillaba.
+2. **App**: database, stato `S`, pagine (`repHTML`, `songViewHTML`, `editHTML`, `datiHTML`), azioni in `ACT`
+   (i pulsanti hanno `data-act`, un solo gestore dei clic), avvio in `boot()`.
+   Con `index.html?prove` l'app non parte (niente database né service worker): serve a `test.html`.
+
+## Limiti dell'iPhone (da tenere a mente)
+- Salvare un file: sul telefono `navigator.share({files})` («Salva su File»); sul PC `<a download>`;
+  nell'app installata se la condivisione non va → copia negli appunti → testo selezionabile.
+- L'app sulla Home ha una memoria separata da Safari; se si elimina l'icona i dati spariscono: per questo il backup.
+- Dalla tappa 3: l'audio parte solo dopo un tocco (`AudioContext` creato o ripreso nel gestore del tocco);
+  interruttore silenzioso → `navigator.audioSession.type = 'playback'` dove c'è; con lo schermo bloccato JavaScript si ferma
+  (i tempi si calcolano dall'ora d'inizio). Dalla tappa 4: microfono con `echoCancellation`, `noiseSuppression`,
+  `autoGainControl` spenti. Dalla tappa 5: `MediaRecorder` in `audio/mp4` sull'iPhone, `audio/webm` su Chrome.
+
+## Come si prova
+1. Server locale: `.claude/launch.json` → configurazione `canto` (`python -m http.server 8765 --bind 127.0.0.1`).
+   Nel browser integrato: `http://localhost:8765/`.
+2. Il service worker serve prima la copia: durante le prove, prima di ricaricare, togli la registrazione e svuota le cache
+   (`navigator.serviceWorker.getRegistrations()` → `unregister()`, `caches.keys()` → `caches.delete()`).
+3. Prova a **375 × 812** e a **1280 × 800**, con dati di prova che poi cancelli (alla fine: `indexedDB.deleteDatabase('canto-db')`
+   e le chiavi `ct-*` del localStorage di localhost). Nessun errore nella console.
+4. `http://localhost:8765/test.html`: devono passare tutte le prove («Tutte le N prove passate»).
+   A ogni funzione di calcolo nuova (es. il riconoscimento della nota nella tappa 4) si aggiungono prove con casi veri.
+
+## Come si pubblica
+- Repository pubblico `albertocestola-collab/Canto`, ramo `main`, GitHub Pages da `main` / root.
+- Git configurato **solo in questo repository**: nome `albertocestola-collab`, email `albertocestola-collab@users.noreply.github.com`.
+  Non toccare la configurazione generale di git. Messaggi di commit in italiano.
+- Prima del commit: `sw.js` con la `CACHE` nuova, prove passate, `STATO.md` e `memorie/` aggiornati.
+- `git push` si lancia **in background**: si apre la finestra di accesso di GitHub e la completa Alberto. Mai inserire password.
+- Dopo il push controlla che `https://albertocestola-collab.github.io/Canto/` risponda con la versione nuova (può volerci un minuto).

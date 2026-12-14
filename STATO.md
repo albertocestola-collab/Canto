@@ -1,0 +1,23 @@
+# Stato di Canto
+
+Aggiornato: 14/12/2026 · versione `canto-v1`
+
+## Tappe
+- [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta e provata in locale; **in attesa**: repository GitHub e prima pubblicazione,
+      poi la prova di Alberto sul telefono e sul PC.
+  PWA (manifest, icone, service worker), IndexedDB `canto-db`, Repertorio (incolla con parser e anteprima, righe dubbie,
+  vista del brano, traspositore con notazione italiana/anglosassone e diesis/bemolle dalla tonalità, metadati, ricerca),
+  Dati (backup e importazione con anteprima, spazio usato, notazione, tema), due brani di pubblico dominio, `test.html` (143 prove).
+- [ ] **Tappa 2 – Sul palco.** Modalità palco (scorrimento automatico, Wake Lock), tag e filtri, scalette, capotasto,
+      «la mia tonalità», import ed export del singolo brano in ChordPro.
+- [ ] **Tappa 3 – Il riscaldamento.** Esercizi con la Web Audio API, routine da 5, 10 e 15 minuti, registro delle sessioni.
+- [ ] **Tappa 4 – L'orecchio.** Intonazione dal microfono, «prendi la nota», test dell'estensione.
+- [ ] **Tappa 5 – Il quaderno.** Editor diviso con anteprima, memo vocali, sposta nel Repertorio.
+
+## Richieste di Alberto in attesa
+- (nessuna)
+
+## Da sapere
+- Voce: baritono. Suona la chitarra. Nessun insegnante.
+- Le scalette (tappa 2) avranno bisogno di un archivio nuovo: si alza la versione del database a 2 (`onupgradeneeded`
+  crea solo gli archivi che mancano). Da proporre ad Alberto prima di farlo.
