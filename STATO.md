@@ -17,7 +17,7 @@ Aggiornato: 14/12/2026 · versione `canto-v3`
       con un tocco, 9 esercizi singoli (scala, arpeggio, terze, ottave, sirena, note tenute, agilità, staccato, defaticamento)
       che salgono di un semitono e riscendono con l'accordo di passaggio, nota grande in Do-Re-Mi o C-D-E, pausa, salta,
       velocità; estensione della voce regolabile (di base La2–Mi4), suono pianoforte o sinusoide; diario gentile della settimana;
-      routine modificabili. 207 prove.
+      routine modificabili. 207 prove, anche online. **Pubblicata** il 14/12/2026.
       **In attesa**: la prova di Alberto sul telefono (audio, silenzioso, schermo bloccato) e il suo ok per la tappa 4.
 - [ ] **Tappa 4 – L'orecchio.** Intonazione dal microfono, «prendi la nota», test dell'estensione.
 - [ ] **Tappa 5 – Il quaderno.** Editor diviso con anteprima, memo vocali, sposta nel Repertorio.
