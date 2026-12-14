@@ -4,5 +4,6 @@ description: Versioni dell'app (CACHE in sw.js) e cosa è cambiato
 ---
 - `canto-v1` (14/12/2026): tappa 1. Repertorio, parser, traspositore, Dati, PWA. 143 prove in test.html. Pubblicata su GitHub Pages lo stesso giorno.
 - `canto-v2` (14/12/2026): tappa 2. Palco, tag, scalette, capotasto, «la mia tonalità», file .cho. 165 prove.
+- `canto-v3` (14/12/2026): tappa 3. Pagina Voce: routine, esercizi, audio sintetizzato, diario, routine modificabili. 207 prove.
 
 **Come si usa:** a ogni modifica dell'app si alza il numero in `sw.js` e si aggiunge una riga qui.

@@ -64,14 +64,28 @@ Un brano (`normSong()` in index.html ripulisce sempre i dati, anche quelli impor
 (niente archivio nuovo: il database resta alla versione 1). `normSc()` le ripulisce. Eliminare un brano lo toglie dalle scalette;
 i brani che non esistono più vengono ignorati (`scIds`).
 
-Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `scalette`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
+**Voce (tappa 3)**: gli esercizi (`CantoCore.ESERCIZI`) sono dati: `note` = semitoni dalla tonica, `durs` = battiti
+(con `gliss:true` sono i punti della sirena), `gate` per lo staccato, `passo` per salire di più semitoni, `dir:'giu'` per scendere.
+Le toniche vanno dalla nota bassa alla più alta che fa stare l'esercizio nell'estensione e poi riscendono (`voiceRoots`);
+ogni ripetizione comincia con un accordo di passaggio di 2 battiti (`exEvents`). Il suono è sintetizzato (pianoforte morbido
+o sinusoide), programmato sull'orologio dell'`AudioContext` una ripetizione alla volta. Le **routine** di base sono
+`CantoCore.ROUTINE` (5, 10, 10, 15, 5 minuti); appena Alberto ne cambia una, tutte diventano sue nell'impostazione `routine`
+(«Torna a quelle iniziali» la cancella). Durante una routine il tempo si calcola dall'ora d'inizio meno le pause
+(`routineProgress`); se l'app va in secondo piano si mette in pausa. **Sessioni** nell'archivio `sessioni`:
+`{ id, inizio, giorno:'AAAA-MM-GG', secondi, cosa, tipo:'routine'|'esercizio' }`, salvate solo da 30 secondi in su.
+Il diario (`weekStats`) mostra la settimana da lunedì e i minuti, mai serie spezzate o rimproveri.
+
+Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `scalette`, `voceMin` / `voceMax` (MIDI, di base 45 = La2 e 64 = Mi4,
+almeno un'ottava di distanza), `timbro` (`piano` | `sine`), `routine`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
 sono già stati aggiunti una volta: se Alberto li cancella non tornano).
 Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo),
-`ct-pdim` (grandezza del testo nel palco), `ct-tab`.
+`ct-pdim` (grandezza del testo nel palco), `ct-tab`, `ct-sil` (l'avviso «togli il silenzioso» è già stato dato).
+Nomi delle note: 60 = Do4 = Do centrale (`noteLabel`).
 
 **Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, sessioni, scalette, impostazioni}`.
 L'importazione mostra un'anteprima («aggiungo X, ne sostituisco Y, Z già uguali») e non cancella mai niente.
-Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file. Dalle impostazioni importa solo `notazione`, e solo se non è già scelta.
+Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file; le sessioni si aggiungono se il loro `id` è nuovo.
+Dalle impostazioni importa `notazione`, estensione della voce, timbro e routine, ciascuna solo se su questo dispositivo non è già scelta.
 Un **singolo brano** si salva come `.cho` (⋯ Altro → «Salva come file ChordPro», `songToChordPro`) e si apre da «Incolla un brano» →
 «Oppure apri un file»: passa dallo stesso controllo del testo incollato.
 Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).

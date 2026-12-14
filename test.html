@@ -190,6 +190,63 @@ function run(C){
   const back=C.convertToChordPro(cho);
   eq('andata e ritorno del file',[back.chordPro,back.title,back.artist,back.key,back.capo,back.bpm,back.cp],[true,'Prova  strana','Io','G',2,90,'[G]ciao [C]mondo']);
   eq('senza metadati: solo il testo',C.songToChordPro({cp:'[C]la'}),'[C]la\n');
+
+  /* --- voce: note e frequenze --- */
+  eq('La4 = 440 Hz',C.midiFreq(69),440);
+  eq('La3 = 220 Hz',Math.round(C.midiFreq(57)*100)/100,220);
+  eq('Do centrale = 261,63 Hz',Math.round(C.midiFreq(60)*100)/100,261.63);
+  eq('60 = Do4',C.noteLabel(60,'it'),'Do4');
+  eq('61 = C#4 in inglese',C.noteLabel(61,'en'),'C#4');
+  eq('45 = La2',C.noteLabel(45,'it'),'La2');
+  eq('64 = Mi4',C.noteLabel(64,'it'),'Mi4');
+  eq('36 = Do2',C.noteLabel(36,'it'),'Do2');
+
+  /* --- voce: toniche degli esercizi (sale di un semitono e poi riscende) --- */
+  const R1=C.voiceRoots(45,64,7,'sugiu',1);
+  eq('scala 1-5 in La2–Mi4: parte da La2',R1[0],45);
+  eq('scala 1-5: la tonica più alta è Mi4 − 7 = La3',Math.max(...R1),57);
+  eq('scala 1-5: 13 su + 11 giù',R1.length,24);
+  eq('scala 1-5: dopo la cima scende di uno',R1.slice(12,14),[57,56]);
+  eq('scala 1-5: l\'ultima è La#2 (poi ricomincia da La2)',R1[R1.length-1],46);
+  eq('esercizio più largo dell\'estensione: resta sulla nota bassa',C.voiceRoots(45,50,12,'sugiu',1),[45]);
+  eq('passo di 2 semitoni',C.voiceRoots(45,53,0,'sugiu',2),[45,47,49,51,53,51,49,47]);
+  eq('defaticamento: scende dal centro alla nota bassa',C.voiceRoots(45,64,7,'giu',1),[51,50,49,48,47,46,45]);
+  eq('ampiezza scala 1-5',C.exSpan(C.ESERCIZI.find(e=>e.id==='scala5')),7);
+  eq('ampiezza agilità 1…9',C.exSpan(C.ESERCIZI.find(e=>e.id==='agilita')),14);
+
+  /* --- voce: una ripetizione --- */
+  const ex5=C.ESERCIZI.find(e=>e.id==='scala5');
+  const r5=C.exEvents(ex5,48,120);
+  eq('prima l\'accordo di passaggio (con il basso)',[r5.ev[0].kind,r5.ev[0].midis],['chord',[36,48,52,55]]);
+  eq('la prima nota arriva dopo 2 battiti (1 s a 120)',r5.ev[1].t,1);
+  eq('le note della scala',r5.ev.slice(1).map(e=>e.midi),[48,50,52,53,55,53,52,50,48]);
+  eq('durata della ripetizione: 2 + 10 + ½ battiti = 6,25 s',r5.len,6.25);
+  const gl=C.exEvents(C.ESERCIZI.find(e=>e.id==='glissando'),45,60);
+  eq('sirena: un suono solo da La2 a La3 e ritorno',[gl.ev[1].kind,gl.ev[1].pts.map(p=>p.midi),gl.ev[1].pts.map(p=>p.t)],['gliss',[45,57,45],[2,4,6]]);
+  eq('staccato: note corte',Math.round(C.exEvents(C.ESERCIZI.find(e=>e.id==='staccato'),48,60).ev[1].dur*100)/100,0.35);
+
+  /* --- routine: dati coerenti e tempi --- */
+  for(const r of C.ROUTINE)eq('routine «'+r.nome+'»: esercizi esistenti',r.passi.every(p=>C.ESERCIZI.some(e=>e.id===p.es)),true);
+  eq('minuti delle routine',C.ROUTINE.map(r=>C.routineSec(r)/60),[5,10,10,15,5]);
+  const pv=C.ROUTINE[0].passi;
+  eq('al secondo 0: esercizio 1, 90 s rimasti',(p=>[p.i,p.stepLeft,p.totalLeft])(C.routineProgress(pv,0)),[0,90,300]);
+  eq('al secondo 100: esercizio 2',(p=>[p.i,p.stepLeft])(C.routineProgress(pv,100)),[1,50]);
+  eq('al secondo 299: ultimo esercizio',C.routineProgress(pv,299).i,3);
+  eq('al secondo 300: finita',C.routineProgress(pv,300).done,true);
+  eq('dopo lo schermo bloccato (secondo 1000): finita',C.routineProgress(pv,1000).done,true);
+
+  /* --- diario della settimana (lunedì 14/12/2026) --- */
+  const lun=new Date(2026,11,14,10,0);
+  const ss=[{giorno:'2026-12-14',secondi:300},{giorno:'2026-12-14',secondi:150},{giorno:'2026-12-13',secondi:600}];
+  const w=C.weekStats(ss,lun);
+  eq('la settimana parte da lunedì',w.keys[0],'2026-12-14');
+  eq('giorni cantati: solo lunedì (domenica era la settimana prima)',w.days,[true,false,false,false,false,false,false]);
+  eq('minuti della settimana',w.minuti,8);
+  eq('oggi hai cantato',w.oggi,true);
+  const w2=C.weekStats([{giorno:'2026-12-10',secondi:60}],new Date(2026,11,16,9));
+  eq('mercoledì, ultima volta giovedì scorso: 6 giorni fa',[w2.gap,w2.oggi,w2.minuti],[6,false,0]);
+  eq('nessuna sessione',C.weekStats([],lun).gap,null);
+  eq('domenica appartiene alla stessa settimana del lunedì prima',C.weekStats([],new Date(2026,11,20,22)).keys[0],'2026-12-14');
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

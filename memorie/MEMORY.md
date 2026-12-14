@@ -7,5 +7,6 @@ Un fatto per file. Prima di aggiungerne uno, controlla se ce n'è già uno da ag
 - [Notazione e diesis/bemolle](decisione-notazione.md) — «come scritto» di base, regola dei bemolle, Do maggiore con bemolle
 - [Parser: come decide](decisione-parser.md) — soglie tra accordi e testo, italiani con la maiuscola
 - [Scalette e capotasto](decisione-tappa2.md) — scalette nelle impostazioni, capo = forme da suonare, velocità per brano
+- [Riscaldamento: scelte](decisione-tappa3.md) — estensione di base La2–Mi4, suono sintetizzato, pausa in secondo piano, diario da 30 s
 - [Prove nel browser](prove-service-worker.md) — il service worker serve la copia: toglierlo prima di ricaricare
 - [Problemi aperti](problemi-aperti.md) — cose note da sistemare o da verificare sull'iPhone

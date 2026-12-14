@@ -194,6 +194,46 @@ textarea.code{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
 .menu{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .menu .btn{justify-content:flex-start}
 
+/* voce */
+.rgrid{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media (min-width:600px){.rgrid{grid-template-columns:1fr 1fr}}
+.rcard{text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:2px;min-height:88px}
+.rcard b{font-family:var(--f-display);font-size:1.08rem}
+.rcard span{color:var(--muted);font-size:.92rem}
+.rcard .go{color:var(--accent);font-weight:800;margin-top:4px}
+.rcard.first{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rcard.first span,.rcard.first .go{color:var(--accent-ink)}
+.week{display:flex;gap:6px;margin:10px 0}
+.week span{flex:1;text-align:center;font-size:.8rem;color:var(--muted)}
+.week i{display:block;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line)}
+.week i.on{background:var(--accent);border-color:var(--accent)}
+.week i.today{outline:2px solid var(--accent);outline-offset:2px}
+.exlist{list-style:none;margin:8px 0;padding:0}
+.exlist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.exlist li:first-child{border-top:0}
+.exlist .t{flex:1;min-width:0}
+.exlist small{display:block;color:var(--muted)}
+.run{text-align:center}
+.run .ex{font-family:var(--f-display);font-size:1.35rem;font-weight:800;margin-top:6px}
+.run .come{color:var(--muted);max-width:520px;margin:6px auto 0}
+.bignote{font-family:var(--f-display);font-weight:800;font-size:clamp(3.2rem,16vw,5.5rem);line-height:1;color:var(--chord);margin:22px 0 4px;min-height:1em}
+.bigsub{color:var(--muted);min-height:1.4em}
+.bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:16px auto 6px;max-width:520px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.times{display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:.95rem;flex-wrap:wrap}
+.times b{color:var(--ink)}
+.run .row{justify-content:center;margin-top:16px}
+.next{color:var(--muted);margin-top:14px}
+.paused{color:var(--warn);font-weight:700;margin-top:10px;min-height:1.4em}
+.range{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.range b{min-width:3.2em;text-align:center;font-family:var(--f-display);font-size:1.15rem;color:var(--chord)}
+select{font:inherit;color:inherit;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);max-width:100%}
+.steps{list-style:none;margin:8px 0;padding:0}
+.steps li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps select{flex:1 1 220px}
+.steps .num{min-width:3.6em;text-align:center;font-weight:700;font-size:.92rem}
+
 /* modalità palco */
 #palco{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
 #palco .pbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);
@@ -504,7 +544,72 @@ const CantoCore=(()=>{
     if(s.bpm|0)h.push('{tempo: '+(s.bpm|0)+'}');
     return h.join('\n')+(h.length?'\n\n':'')+String(s.cp||'')+'\n';
   }
-  return {parseChord,isMinor,formatChord,transposeChord,prefersFlats,keyInfo,accFor,keyLabel,expandTabs,semisBetween,keyName,songToChordPro,
+  /* ---------------- VOCE: note, esercizi, routine, diario ---------------- */
+  const midiFreq=m=>440*Math.pow(2,(m-69)/12);
+  /* 60 = Do4 = Do centrale (numerazione scientifica) */
+  const noteLabel=(m,nt)=>nameOf(m,'#',nt==='en'?'en':'it')+(Math.floor(m/12)-1);
+  /* Gli esercizi sono dati: note = semitoni dalla tonica, durs = durata in battiti.
+     Con gliss le note sono i punti della sirena e durs il tempo per arrivare al punto dopo. */
+  const ESERCIZI=[
+    {id:'scala5',nome:'Scala 1-2-3-4-5-4-3-2-1',come:'Labbra che vibrano («brrr») o «ng». Leggero, senza spingere.',note:[0,2,4,5,7,5,4,2,0],durs:[1,1,1,1,1,1,1,1,2],bpm:104},
+    {id:'arpeggio',nome:'Arpeggio 1-3-5-8-5-3-1',come:'Su «ma» o «mi». In alto alleggerisci, non spingere.',note:[0,4,7,12,7,4,0],durs:[1,1,1,1,1,1,2],bpm:96},
+    {id:'terze',nome:'Terze 1-3-2-4-3-5-4-2-1',come:'Su «la», note pulite e legate.',note:[0,4,2,5,4,7,5,2,0],durs:[1,1,1,1,1,1,1,1,2],bpm:100},
+    {id:'ottave',nome:'Ottave 1-8-1',come:'Su «u» o «o». Pensa la nota alta prima di cantarla: il salto è morbido.',note:[0,12,0],durs:[2,2,3],bpm:88},
+    {id:'glissando',nome:'Glissando (sirena)',come:'Su «u» o «ng»: scivola su e giù senza scalini, come una sirena.',note:[0,12,0],durs:[2,2,1],gliss:true,bpm:80},
+    {id:'tenute',nome:'Note tenute',come:'Su «a» o «o»: tieni la nota con il fiato fermo. Puoi crescere e calare piano di volume.',note:[0],durs:[6],bpm:80,passo:2},
+    {id:'agilita',nome:'Agilità 1…9…1',come:'Su «a» o «ma», veloce e leggero. Se si impasta, rallenta.',note:[0,2,4,5,7,9,11,12,14,12,11,9,7,5,4,2,0],durs:[.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,1.5],bpm:92},
+    {id:'staccato',nome:'Staccato 1-3-5-3-1',come:'Su «ha» o «ho», note brevi, con un colpetto di pancia.',note:[0,4,7,4,0],durs:[1,1,1,1,2],gate:.35,bpm:100},
+    {id:'defatica',nome:'Defaticamento 5-4-3-2-1',come:'A bocca chiusa («mmm»), piano e rilassato, scendendo.',note:[7,5,4,2,0],durs:[1,1,1,1,2],bpm:72,dir:'giu'}
+  ];
+  const ROUTINE=[
+    {id:'r-veloce',nome:'Riscaldamento veloce',passi:[{es:'scala5',min:1.5},{es:'glissando',min:1},{es:'arpeggio',min:1.5},{es:'tenute',min:1}]},
+    {id:'r-misto',nome:'Estensione e registro misto',passi:[{es:'glissando',min:2},{es:'scala5',min:2},{es:'ottave',min:2},{es:'arpeggio',min:2},{es:'terze',min:2}]},
+    {id:'r-agilita',nome:'Agilità',passi:[{es:'scala5',min:2},{es:'staccato',min:2},{es:'terze',min:2},{es:'agilita',min:3},{es:'defatica',min:1}]},
+    {id:'r-completa',nome:'Completa',passi:[{es:'scala5',min:2},{es:'glissando',min:2},{es:'arpeggio',min:2},{es:'ottave',min:2},{es:'terze',min:2},{es:'agilita',min:2},{es:'tenute',min:1.5},{es:'defatica',min:1.5}]},
+    {id:'r-defatica',nome:'Defaticamento',passi:[{es:'glissando',min:1},{es:'tenute',min:1.5},{es:'defatica',min:2.5}]}
+  ];
+  const exSpan=ex=>Math.max(...ex.note)-Math.min(0,...ex.note);
+  /* le toniche: dalla nota più bassa sale di un semitono (o di «passo») finché l'esercizio sta nell'estensione, poi riscende */
+  function voiceRoots(lo,hi,span,dir,passo){
+    passo=Math.max(1,(passo|0)||1);
+    const top=Math.max(lo,hi-span);
+    if(dir==='giu'){const start=lo+Math.floor((top-lo)/2/passo)*passo,out=[];for(let r=start;r>=lo;r-=passo)out.push(r);return out}
+    const up=[];for(let r=lo;r<=top;r+=passo)up.push(r);
+    return up.concat(up.slice(1,-1).reverse());
+  }
+  /* una ripetizione: accordo di passaggio (2 battiti, per sentire la tonalità e respirare), poi l'esercizio */
+  function exEvents(ex,root,bpm){
+    const b=60/Math.max(30,Math.min(240,bpm||ex.bpm||100)),ev=[];
+    ev.push({kind:'chord',t:0,dur:1.8*b,midis:[root-12,root,root+4,root+7],root});
+    let t=2*b;
+    if(ex.gliss){
+      const pts=[];let tt=t;
+      ex.note.forEach((n,i)=>{pts.push({t:tt,midi:root+n});tt+=(ex.durs[i]||0)*b});
+      ev.push({kind:'gliss',t,dur:tt-t,pts});t=tt;
+    }else ex.note.forEach((n,i)=>{const d=(ex.durs[i]||1)*b;ev.push({kind:'note',t,dur:d*(ex.gate||0.92),midi:root+n});t+=d});
+    return {ev,len:t+0.5*b};
+  }
+  const routineSec=r=>r.passi.reduce((a,x)=>a+x.min*60,0);
+  /* a che punto sei, dai secondi passati dall'inizio (non da un contatore: con lo schermo bloccato JavaScript si ferma) */
+  function routineProgress(passi,sec){
+    const tot=passi.reduce((a,x)=>a+x.min*60,0);let acc=0;
+    for(let i=0;i<passi.length;i++){const d=passi[i].min*60;if(sec<acc+d)return {i,stepLeft:acc+d-sec,stepLen:d,totalLeft:tot-sec,done:false};acc+=d}
+    return {i:passi.length,stepLeft:0,stepLen:0,totalLeft:0,done:true};
+  }
+  const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  /* la settimana da lunedì: in quali giorni hai cantato, quanti minuti, quanti giorni dall'ultima volta */
+  function weekStats(sess,now){
+    now=now||new Date();
+    const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)),keys=[];
+    for(let i=0;i<7;i++)keys.push(dayKey(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i)));
+    const days=keys.map(k=>sess.some(x=>x.giorno===k));
+    const sec=sess.filter(x=>keys.includes(x.giorno)).reduce((a,x)=>a+(x.secondi||0),0);
+    const last=sess.reduce((m,x)=>x.giorno>m?x.giorno:m,'');
+    const gap=last?Math.round((Date.parse(dayKey(now)+'T12:00:00')-Date.parse(last+'T12:00:00'))/864e5):null;
+    return {days,keys,minuti:Math.round(sec/60),oggi:days[(now.getDay()+6)%7],gap};
+  }
+  return {midiFreq,noteLabel,ESERCIZI,ROUTINE,exSpan,voiceRoots,exEvents,routineSec,routineProgress,dayKey,weekStats,
+    parseChord,isMinor,formatChord,transposeChord,prefersFlats,keyInfo,accFor,keyLabel,expandTabs,semisBetween,keyName,songToChordPro,
     sectionOf,classifyLine,mergeChordLine,convertToChordPro,parseChordPro,wordsOf,guessKey,nameOf};
 })();
 window.CantoCore=CantoCore;
@@ -563,7 +668,7 @@ const ESEMPI=[
 ];
 
 /* ---------- stato ---------- */
-const S={tab:lsGet('ct-tab','rep'),view:{name:'list'},brani:[],imp:{},q:'',tr:{},acc:{},draft:null,persisted:null,est:null,imp2:null,cacheName:'',
+const S={sess:[],v:{view:'home'},tab:lsGet('ct-tab','rep'),view:{name:'list'},brani:[],imp:{},q:'',tr:{},acc:{},draft:null,persisted:null,est:null,imp2:null,cacheName:'',
   list:'brani',tag:'',scq:''};
 if(!['rep','voce','quad','dati'].includes(S.tab))S.tab='rep';
 
@@ -660,8 +765,7 @@ function render(){
   document.querySelectorAll('#nav button[data-tab]').forEach(b=>{if(b.dataset.tab===S.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const m=$('#main');
   if(S.tab==='rep')m.innerHTML=repHTML();
-  else if(S.tab==='voce')m.innerHTML=soonHTML('Voce','<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>',
-    'Qui arriveranno il riscaldamento guidato (tappa 3) e l\'intonazione dal microfono (tappa 4).');
+  else if(S.tab==='voce'){m.innerHTML=voceHTML();if(R.on)runTick()}
   else if(S.tab==='quad')m.innerHTML=soonHTML('Quaderno','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     'Qui scriverai i tuoi testi con gli accordi e i memo vocali (tappa 5).');
   else m.innerHTML=datiHTML();
@@ -886,7 +990,8 @@ async function saveFile(name,text,mime){
 }
 async function buildBackup(){
   const [testi,sessioni]=await Promise.all([dbAll('testi'),dbAll('sessioni')]);
-  const imp={notazione:ntPref()};
+  const imp={notazione:ntPref(),voceMin:voceMin(),voceMax:voceMax(),timbro:timbro()};
+  if(Array.isArray(S.imp.routine))imp.routine=S.imp.routine;
   return JSON.stringify({app:'canto',formato:1,esportato:new Date().toISOString(),brani:S.brani,testi,sessioni,scalette:scalette(),impostazioni:imp},null,1);
 }
 
@@ -903,14 +1008,20 @@ function analyzeImport(text){
     if(!old)add.push(n);else if(JSON.stringify(old)!==JSON.stringify(n))rep.push(n);else same++;
   }
   const extra=s=>Array.isArray(o[s])?o[s].filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id.length<=120).slice(0,20000):[];
-  const nt=o.impostazioni&&['orig','it','en'].includes(o.impostazioni.notazione)?o.impostazioni.notazione:null;
+  const oi=o.impostazioni&&typeof o.impostazioni==='object'?o.impostazioni:{};
+  const nt=['orig','it','en'].includes(oi.notazione)?oi.notazione:null;
+  const voce={};
+  if(Number.isInteger(oi.voceMin)&&Number.isInteger(oi.voceMax)&&oi.voceMax-oi.voceMin>=12&&oi.voceMin>=28&&oi.voceMax<=96){voce.voceMin=oi.voceMin;voce.voceMax=oi.voceMax}
+  if(oi.timbro==='piano'||oi.timbro==='sine')voce.timbro=oi.timbro;
+  if(Array.isArray(oi.routine))voce.routine=oi.routine.slice(0,50).filter(x=>x&&typeof x==='object').map(normRoutine);
   const curSc=scalette(),scAdd=[],scRep=[];
   for(const raw of (Array.isArray(o.scalette)?o.scalette:[]).slice(0,1000)){
     if(!raw||typeof raw!=='object')continue;
     const x=normSc(raw),old=curSc.find(c=>c.id===x.id);
     if(!old)scAdd.push(x);else if(JSON.stringify(old)!==JSON.stringify(x))scRep.push(x);
   }
-  return {add,rep,same,testi:extra('testi'),sessioni:extra('sessioni'),nt,scAdd,scRep};
+  const known=new Set(S.sess.map(x=>x.id));
+  return {add,rep,same,testi:extra('testi'),sessioni:extra('sessioni').filter(x=>!known.has(x.id)),nt,scAdd,scRep,voce};
 }
 function showImport(text){
   const a=analyzeImport(text);
@@ -920,6 +1031,7 @@ function showImport(text){
   lines.push(a.add.length?'Aggiungo <b>'+a.add.length+'</b> '+(a.add.length===1?'brano':'brani')+'.':'Nessun brano nuovo.');
   if(a.rep.length)lines.push('Ne sostituisco <b>'+a.rep.length+'</b> con la versione del file: '+a.rep.slice(0,5).map(b=>'«'+esc(b.title)+'»').join(', ')+(a.rep.length>5?'…':'')+'.');
   if(a.same)lines.push(a.same+' '+(a.same===1?'è già uguale':'sono già uguali')+': li lascio così.');
+  if(a.sessioni.length)lines.push('Diario: aggiungo '+a.sessioni.length+' '+(a.sessioni.length===1?'sessione':'sessioni')+'.');
   if(a.scAdd.length||a.scRep.length)lines.push('Scalette: '+(a.scAdd.length?'aggiungo '+a.scAdd.length:'')+(a.scAdd.length&&a.scRep.length?', ':'')+(a.scRep.length?'ne sostituisco '+a.scRep.length:'')+'.');
   lines.push('<small class="muted">Non cancello niente di quello che hai già.</small>');
   const nothing=!a.add.length&&!a.rep.length&&!a.testi.length&&!a.sessioni.length&&!a.scAdd.length&&!a.scRep.length;
@@ -934,8 +1046,12 @@ async function doImport(){
     if(a.testi.length)await dbPutMany('testi',a.testi);
     if(a.sessioni.length)await dbPutMany('sessioni',a.sessioni);
     if(a.nt&&!S.imp.notazione)await setImp('notazione',a.nt);
+    /* voce e routine: solo se su questo dispositivo non le hai ancora scelte */
+    if(a.voce.voceMin!=null&&!Number.isInteger(S.imp.voceMin)){await setImp('voceMin',a.voce.voceMin);await setImp('voceMax',a.voce.voceMax)}
+    if(a.voce.timbro&&!S.imp.timbro)await setImp('timbro',a.voce.timbro);
+    if(a.voce.routine&&!Array.isArray(S.imp.routine))await setImp('routine',a.voce.routine);
     if(a.scAdd.length||a.scRep.length)await setImp('scalette',scalette().filter(c=>!a.scRep.some(r=>r.id===c.id)).concat(a.scRep,a.scAdd));
-    S.brani=await dbAll('brani');
+    S.brani=await dbAll('brani');S.sess=await dbAll('sessioni');
   }catch(e){toast('Importazione non riuscita: '+(e&&e.message||e));return}
   S.imp2=null;closeSheet();toast('Fatto: '+(a.add.length+a.rep.length)+' brani importati');render();
 }
@@ -947,6 +1063,251 @@ function showBanner(msg){const bn=$('#banner');bn.innerHTML='<span><b>'+esc(msg)
 function applyTheme(t){document.documentElement.dataset.theme=t;const dark=t==='scuro'||(t==='auto'&&!matchMedia('(prefers-color-scheme: light)').matches);
   document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#15110C':'#FBF6EE')}
 function applySize(){document.documentElement.style.setProperty('--song-size',(parseInt(lsGet('ct-dim','19'),10)||19)+'px')}
+
+/* ---------- VOCE: audio con la Web Audio API (niente file: il suono è sintetizzato) ---------- */
+const exById=id=>CantoCore.ESERCIZI.find(e=>e.id===id);
+const noteNt=()=>ntPref()==='en'?'en':'it';
+const nLab=m=>CantoCore.noteLabel(m,noteNt());
+const nName=m=>CantoCore.nameOf(m,'#',noteNt());
+const voceMin=()=>Number.isInteger(S.imp.voceMin)?S.imp.voceMin:45; /* La2: baritono */
+const voceMax=()=>Number.isInteger(S.imp.voceMax)?S.imp.voceMax:64; /* Mi4 */
+const timbro=()=>S.imp.timbro==='sine'?'sine':'piano';
+const A={ctx:null,master:null,state:null,timer:0,labels:[]};
+/* l'audio sull'iPhone parte solo dentro un tocco: questa funzione si chiama sempre dal gestore del clic */
+function audioStart(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){toast('Questo browser non può suonare');return false}
+  if(!A.ctx){
+    A.ctx=new AC();
+    const comp=A.ctx.createDynamicsCompressor();comp.connect(A.ctx.destination);
+    A.master=A.ctx.createGain();A.master.gain.value=0.7;A.master.connect(comp);
+  }
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} /* suona anche con il silenzioso, dove si può */
+  if(A.ctx.state!=='running')A.ctx.resume().catch(()=>{});
+  return true;
+}
+function silentHint(){
+  if(navigator.audioSession||!matchMedia('(pointer:coarse)').matches||lsGet('ct-sil',''))return;
+  lsSet('ct-sil','1');toast('Non senti niente? Togli il silenzioso (l\'interruttore di lato)');
+}
+/* una nota: «pianoforte morbido» (armoniche che si spengono e filtro che si chiude) o sinusoide pura */
+function tone(bus,midi,t,dur,vel){
+  const c=A.ctx,f=CantoCore.midiFreq(midi),g=c.createGain();g.connect(bus);
+  if(timbro()==='sine'){
+    const o=c.createOscillator();o.type='sine';o.frequency.value=f;o.connect(g);
+    const pk=0.38*vel;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+0.03);
+    g.gain.setValueAtTime(pk,t+Math.max(0.04,dur));g.gain.linearRampToValueAtTime(0,t+dur+0.08);
+    o.start(t);o.stop(t+dur+0.12);return;
+  }
+  const flt=c.createBiquadFilter();flt.type='lowpass';flt.Q.value=0.6;
+  flt.frequency.setValueAtTime(Math.min(9000,f*9),t);flt.frequency.exponentialRampToValueAtTime(Math.max(500,f*2.5),t+Math.max(0.3,dur));
+  flt.connect(g);
+  const low=f<180; /* sotto i 180 Hz il telefono non suona la fondamentale: più armoniche */
+  [[1,'triangle',low?0.45:0.6],[2,'sine',low?0.4:0.25],[3,'sine',low?0.16:0.08],[4,'sine',0.05]].forEach(([m,type,a])=>{
+    const o=c.createOscillator(),og=c.createGain();o.type=type;o.frequency.value=f*m;og.gain.value=a;o.connect(og);og.connect(flt);o.start(t);o.stop(t+dur+0.7);
+  });
+  const pk=0.5*vel,dec=Math.min(0.3,dur*0.8);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+0.008);
+  g.gain.exponentialRampToValueAtTime(pk*0.4,t+dec);
+  if(dur>dec)g.gain.setTargetAtTime(pk*0.18,t+dec,0.9);
+  g.gain.setTargetAtTime(0.0001,t+dur,0.12);
+}
+/* la sirena: un suono solo che scivola tra i punti */
+function glide(bus,pts,end){
+  const c=A.ctx,t0=pts[0].t,g=c.createGain(),flt=c.createBiquadFilter();flt.type='lowpass';flt.frequency.value=2200;flt.connect(g);g.connect(bus);
+  const types=timbro()==='sine'?[['sine',1,0.4]]:[['triangle',1,0.45],['sine',2,0.2]];
+  types.forEach(([type,m,a])=>{
+    const o=c.createOscillator(),og=c.createGain();o.type=type;og.gain.value=a;o.connect(og);og.connect(flt);
+    o.frequency.setValueAtTime(CantoCore.midiFreq(pts[0].midi)*m,t0);
+    for(let i=1;i<pts.length;i++)o.frequency.exponentialRampToValueAtTime(CantoCore.midiFreq(pts[i].midi)*m,pts[i].t);
+    o.start(t0);o.stop(end+0.2);
+  });
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.42,t0+0.06);g.gain.setValueAtTime(0.42,end-0.05);g.gain.linearRampToValueAtTime(0,end+0.1);
+}
+/* il suono si programma sull'orologio dell'AudioContext (non con setTimeout): una ripetizione intera alla volta, poco prima che inizi */
+function exPlay(ex,bpm){
+  exStop();if(!A.ctx)return;
+  const roots=CantoCore.voiceRoots(voceMin(),voceMax(),CantoCore.exSpan(ex),ex.dir,ex.passo);
+  const bus=A.ctx.createGain();bus.connect(A.master);
+  A.state={ex,bpm:bpm||ex.bpm,roots,ri:0,nextT:A.ctx.currentTime+0.15,bus};A.labels=[];
+  exSchedule();A.timer=setInterval(exSchedule,25);
+}
+function exSchedule(){
+  const st=A.state;if(!st||!A.ctx)return;
+  while(st.nextT<A.ctx.currentTime+0.3){
+    const root=st.roots[st.ri%st.roots.length],r=CantoCore.exEvents(st.ex,root,st.bpm);
+    for(const e of r.ev){
+      const t=st.nextT+e.t;
+      if(e.kind==='chord'){e.midis.forEach(m=>tone(st.bus,m,t,e.dur,0.3));A.labels.push({t,big:nName(root),sub:'accordo: preparati e respira'})}
+      else if(e.kind==='note'){tone(st.bus,e.midi,t,e.dur,0.8);A.labels.push({t,big:nLab(e.midi),sub:''})}
+      else{const pts=e.pts.map(x=>({t:st.nextT+x.t,midi:x.midi}));glide(st.bus,pts,t+e.dur);
+        const hi=Math.max(...e.pts.map(x=>x.midi));A.labels.push({t,big:nLab(e.pts[0].midi)+'–'+nLab(hi),sub:'sirena'})}
+    }
+    st.nextT+=r.len;st.ri++;
+    if(A.labels.length>300)A.labels.splice(0,150);
+  }
+}
+function exStop(){
+  clearInterval(A.timer);A.timer=0;
+  const st=A.state;A.state=null;A.labels=[];
+  if(st&&A.ctx){try{st.bus.gain.setTargetAtTime(0,A.ctx.currentTime,0.03)}catch(e){}setTimeout(()=>{try{st.bus.disconnect()}catch(e){}},400)}
+}
+function curLabel(){
+  if(!A.ctx||!A.labels.length)return null;
+  const now=A.ctx.currentTime;let cur=null;
+  for(const l of A.labels){if(l.t<=now)cur=l;else break}
+  return cur;
+}
+
+/* ---------- VOCE: routine guidata ---------- */
+const R={on:false};
+const fmtTime=sec=>{sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+const fmtMin=m=>(Math.round(m*10)/10).toString().replace('.',',')+' min';
+function normRoutine(o){
+  o=o||{};
+  const passi=(Array.isArray(o.passi)?o.passi:[]).filter(x=>x&&exById(x.es)).slice(0,30).map(x=>{
+    const st={es:x.es,min:Math.max(0.5,Math.min(30,Math.round((+x.min||1)*2)/2))};
+    const b=parseInt(x.bpm,10);if(b>=40&&b<=200)st.bpm=b;return st});
+  return {id:str(o.id,120)||newId('r'),nome:str(o.nome,80).trim()||'La mia routine',passi};
+}
+const routines=()=>Array.isArray(S.imp.routine)?S.imp.routine:CantoCore.ROUTINE;
+const routineById=id=>routines().find(r=>r.id===id);
+async function saveRoutines(arr){await setImp('routine',arr.map(normRoutine))}
+
+function runStart(passi,nome,tipo){
+  if(!passi.length){toast('Questa routine è vuota');return}
+  if(!audioStart())return;
+  if(P.on)palcoClose();
+  Object.assign(R,{on:true,passi,nome,tipo,start:Date.now(),pausedAt:0,pausedTotal:0,skipSec:0,i:-1,single:tipo==='esercizio',bpm:0});
+  S.v={view:'run'};S.tab='voce';lsSet('ct-tab','voce');
+  render();window.scrollTo(0,0);silentHint();
+  clearInterval(R.timer);R.timer=setInterval(runTick,200);runTick();
+}
+const runActiveMs=()=>Date.now()-R.start-R.pausedTotal-(R.pausedAt?Date.now()-R.pausedAt:0);
+function runProg(){
+  const sec=runActiveMs()/1000+R.skipSec;
+  return R.single?{i:0,stepLeft:0,stepLen:0,totalLeft:0,done:false,sec}:Object.assign(CantoCore.routineProgress(R.passi,sec),{sec});
+}
+function runTick(){
+  if(!R.on)return;
+  const p=runProg();
+  if(p.done){runFinish(true);return}
+  if(p.i!==R.i){
+    R.i=p.i;const st=R.passi[p.i],ex=exById(st.es);R.bpm=st.bpm||ex.bpm;
+    if(!R.pausedAt)exPlay(ex,R.bpm);
+    if(S.tab==='voce'&&S.v.view==='run'){$('#main').innerHTML=voceHTML()}
+  }
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v};
+  const lab=curLabel();
+  set('r-note',R.pausedAt?'❚❚':lab?lab.big:'…');set('r-sub',R.pausedAt?'':lab?lab.sub:'');
+  if(R.single){set('r-left',fmtTime(p.sec))}
+  else{set('r-left',fmtTime(p.stepLeft));set('r-tot',fmtTime(p.totalLeft));const b=$('#r-bar');if(b)b.style.width=Math.min(100,100*(1-p.stepLeft/p.stepLen))+'%'}
+  set('r-pause',R.pausedAt?'▶ Riprendi':'❚❚ Pausa');set('r-paused',R.pausedAt?'In pausa: il tempo è fermo.':'');set('r-bpm',String(R.bpm));
+}
+function runPause(){if(!R.on||R.pausedAt)return;R.pausedAt=Date.now();exStop();R.i=-2;runTick()}
+function runResume(){
+  if(!R.on||!R.pausedAt)return;if(!audioStart())return;
+  R.pausedTotal+=Date.now()-R.pausedAt;R.pausedAt=0;R.i=-1;runTick();
+}
+async function runFinish(complete){
+  if(!R.on)return;
+  clearInterval(R.timer);exStop();
+  const secs=Math.round(runActiveMs()/1000),nome=R.nome;R.on=false;
+  let saved=false;
+  if(secs>=30){
+    try{await dbPut('sessioni',{id:newId('ses'),inizio:new Date(R.start).toISOString(),giorno:CantoCore.dayKey(new Date(R.start)),secondi:secs,cosa:nome,tipo:R.tipo});saved=true}catch(e){}
+    try{S.sess=await dbAll('sessioni')}catch(e){}
+  }
+  S.v={view:'fine',secs,complete,nome,saved};
+  if(S.tab==='voce')render();
+}
+
+function voceHTML(){
+  const v=S.v;
+  if(R.on)return runHTML();
+  if(v.view==='fine')return fineHTML();
+  if(v.view==='routines')return routinesHTML();
+  if(v.view==='redit'){const r=routineById(v.id);if(r)return reditHTML(r);S.v={view:'routines'};return routinesHTML()}
+  S.v={view:'home'};
+  return voceHomeHTML();
+}
+function weekHTML(){
+  const st=CantoCore.weekStats(S.sess),dn=['L','M','M','G','V','S','D'],td=(new Date().getDay()+6)%7;
+  let msg;
+  if(!S.sess.length)msg='Il primo riscaldamento è a un tocco.';
+  else if(st.oggi)msg='Oggi hai già cantato.';
+  else if(st.gap!=null&&st.gap>2)msg='Si riparte da oggi: anche 5 minuti vanno benissimo.';
+  else msg='Quando vuoi, la voce è qui.';
+  return '<div class="week" aria-label="Giorni in cui hai cantato questa settimana">'+st.days.map((on,i)=>'<span><i class="'+(on?'on':'')+(i===td?' today':'')+'"></i>'+dn[i]+'</span>').join('')+'</div>'+
+    '<p><b>'+st.minuti+'</b> '+(st.minuti===1?'minuto':'minuti')+' questa settimana. <span class="muted">'+esc(msg)+'</span></p>';
+}
+function voceHomeHTML(){
+  const rs=routines(),lo=voceMin(),hi=voceMax(),tb=timbro();
+  const last=S.sess.slice().sort((a,b)=>String(b.inizio).localeCompare(String(a.inizio))).slice(0,3);
+  return '<div class="head"><h1>Voce</h1></div>'+
+    '<div class="card"><h2>Riscaldamento</h2><p class="muted">Un tocco e l\'app ti guida, esercizio dopo esercizio. Canta insieme al pianoforte.</p>'+
+    '<div class="rgrid">'+rs.map((r,i)=>'<button class="rcard'+(i===0?' first':'')+'" data-act="run" data-id="'+esc(r.id)+'"><b>'+esc(r.nome)+'</b>'+
+      '<span>'+fmtMin(CantoCore.routineSec(r)/60)+' · '+r.passi.length+' esercizi</span><span class="go">▶ Inizia</span></button>').join('')+'</div>'+
+    '<button class="btn ghost" data-act="v-routines" style="color:var(--accent)">Modifica le routine</button></div>'+
+    '<div class="card"><h2>Il tuo diario</h2>'+weekHTML()+
+    (last.length?'<p class="muted" style="margin-top:8px"><small>Ultime volte: '+last.map(x=>esc(new Date(x.inizio).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))+' · '+esc(x.cosa)+' ('+Math.max(1,Math.round(x.secondi/60))+' min)').join('<br>')+'</small></p>':'')+'</div>'+
+    '<div class="card"><h2>Esercizi singoli</h2><p class="muted">Ognuno sale di un semitono alla volta e poi riscende, finché lo fermi.</p><ul class="exlist">'+
+    CantoCore.ESERCIZI.map(e=>'<li><span class="t"><b>'+esc(e.nome)+'</b><small>'+esc(e.come)+'</small></span><button class="tbtn" data-act="v-ex" data-id="'+e.id+'" aria-label="Suona '+esc(e.nome)+'">▶</button></li>').join('')+'</ul></div>'+
+    '<div class="card"><h2>La tua voce</h2><p class="muted">Gli esercizi restano tra queste due note. Nella tappa 4 l\'app le misurerà mentre canti.</p>'+
+    '<div class="field"><span>Nota più bassa comoda</span><div class="range"><button class="tbtn sm" data-act="v-range" data-k="voceMin" data-d="-1" aria-label="Più bassa">−</button><b>'+esc(nLab(lo))+'</b><button class="tbtn sm" data-act="v-range" data-k="voceMin" data-d="1" aria-label="Più alta">+</button></div></div>'+
+    '<div class="field"><span>Nota più alta comoda</span><div class="range"><button class="tbtn sm" data-act="v-range" data-k="voceMax" data-d="-1" aria-label="Più bassa">−</button><b>'+esc(nLab(hi))+'</b><button class="tbtn sm" data-act="v-range" data-k="voceMax" data-d="1" aria-label="Più alta">+</button></div></div>'+
+    '<p class="muted"><small>'+esc(nLab(60))+' è il Do centrale. Per un baritono di solito vanno bene '+esc(nLab(45))+' e '+esc(nLab(64))+'.</small></p>'+
+    '<div class="field"><span>Suono</span><div class="seg" role="group"><button data-act="v-timbro" data-v="piano" aria-pressed="'+(tb==='piano')+'">Pianoforte</button><button data-act="v-timbro" data-v="sine" aria-pressed="'+(tb==='sine')+'">Sinusoide</button></div></div>'+
+    '<div class="row"><button class="btn" data-act="v-test">▶ Prova il suono</button></div></div>';
+}
+function runHTML(){
+  const st=R.passi[Math.max(0,R.i)]||R.passi[0],ex=exById(st.es),nx=R.single?null:R.passi[R.i+1];
+  return '<div class="run">'+
+    '<p class="muted" style="margin:0">'+esc(R.nome)+(R.single?'':' · esercizio '+(Math.max(0,R.i)+1)+' di '+R.passi.length)+'</p>'+
+    '<div class="ex">'+esc(ex.nome)+'</div><p class="come">'+esc(ex.come)+'</p>'+
+    '<div class="bignote" id="r-note" aria-live="off">…</div><div class="bigsub" id="r-sub"></div>'+
+    (R.single?'<div class="times"><span>Da <b id="r-left">0:00</b></span></div>'
+      :'<div class="bar"><i id="r-bar"></i></div><div class="times"><span><b id="r-left">0:00</b> a questo esercizio</span><span><b id="r-tot">0:00</b> in tutto</span></div>')+
+    '<div class="paused" id="r-paused"></div>'+
+    '<div class="row"><button class="btn pri" data-act="r-pause" id="r-pause" style="min-width:150px">❚❚ Pausa</button>'+
+    (R.single?'':'<button class="btn" data-act="r-skip">⏭ Salta</button>')+
+    '<button class="btn" data-act="r-stop">■ '+(R.single?'Basta':'Fine')+'</button></div>'+
+    '<div class="row"><span class="tlab">Velocità</span><button class="tbtn sm" data-act="r-bpm" data-d="-1" aria-label="Più lento">−</button><span class="tnum" id="r-bpm" style="min-width:2.4em">'+R.bpm+'</span>'+
+    '<button class="tbtn sm" data-act="r-bpm" data-d="1" aria-label="Più veloce">+</button><span class="muted"><small>battiti al minuto</small></span></div>'+
+    (nx?'<p class="next">Poi: '+esc(exById(nx.es).nome)+'</p>':'')+
+    '</div>';
+}
+function fineHTML(){
+  const v=S.v,m=Math.max(1,Math.round(v.secs/60));
+  return '<div class="card run"><h1 style="margin-top:8px">'+(v.complete?'Fatto!':'Va bene così')+'</h1>'+
+    '<p style="font-size:1.15rem">'+(v.secs>=30?m+' '+(m===1?'minuto':'minuti')+' di voce: '+(v.complete?'routine finita.':'ogni minuto conta.'):'Era solo un assaggio: non lo segno nel diario.')+'</p>'+
+    weekHTML()+
+    '<div class="row"><button class="btn pri" data-act="v-home">Torna a Voce</button><button class="btn" data-act="tab" data-tab="rep">Vai al repertorio</button></div></div>';
+}
+function routinesHTML(){
+  const rs=routines(),custom=Array.isArray(S.imp.routine);
+  return '<button class="back" data-act="v-home">‹ Voce</button><div class="head"><h1>Le routine</h1></div>'+
+    '<p class="muted">Sono liste di esercizi con i minuti. Puoi cambiarle, crearne di nuove o tornare a quelle iniziali.</p>'+
+    '<ul class="list">'+rs.map(r=>'<li><button class="item" data-act="v-redit" data-id="'+esc(r.id)+'"><span><span class="t">'+esc(r.nome)+'</span><br><span class="a">'+fmtMin(CantoCore.routineSec(r)/60)+' · '+r.passi.length+' esercizi</span></span><span class="k">Modifica</span></button></li>').join('')+'</ul>'+
+    '<div class="row"><button class="btn pri" data-act="r-new">＋ Nuova routine</button>'+(custom?'<button class="btn" data-act="r-reset">Torna a quelle iniziali</button>':'')+'</div>';
+}
+function reditHTML(r){
+  const opts=sel=>CantoCore.ESERCIZI.map(e=>'<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.nome)+'</option>').join('');
+  return '<button class="back" data-act="v-routines">‹ Le routine</button><div class="head"><h1>Modifica</h1></div>'+
+    '<label class="field"><span>Nome</span><input type="text" data-in="rt-name" value="'+esc(r.nome)+'" maxlength="80"></label>'+
+    '<p><b>'+fmtMin(CantoCore.routineSec(r)/60)+'</b> in tutto</p>'+
+    '<ol class="steps">'+r.passi.map((p,i)=>{const ex=exById(p.es);return '<li><select data-in="rt-es" data-i="'+i+'" aria-label="Esercizio '+(i+1)+'">'+opts(p.es)+'</select>'+
+      '<span class="tgroup"><button class="tbtn sm" data-act="rt-min" data-i="'+i+'" data-d="-1" aria-label="Meno minuti">−</button><span class="num">'+fmtMin(p.min)+'</span><button class="tbtn sm" data-act="rt-min" data-i="'+i+'" data-d="1" aria-label="Più minuti">+</button></span>'+
+      '<span class="tgroup"><button class="tbtn sm" data-act="rt-bpm" data-i="'+i+'" data-d="-1" aria-label="Più lento">−</button><span class="num">'+(p.bpm||ex.bpm)+' bpm</span><button class="tbtn sm" data-act="rt-bpm" data-i="'+i+'" data-d="1" aria-label="Più veloce">+</button></span>'+
+      '<span class="ord"><button class="tbtn sm" data-act="rt-move" data-i="'+i+'" data-d="-1" aria-label="Sposta su"'+(i?'':' disabled')+'>↑</button><button class="tbtn sm" data-act="rt-rm" data-i="'+i+'" aria-label="Togli">✕</button></span></li>'}).join('')+'</ol>'+
+    '<div class="row"><button class="btn" data-act="rt-add">＋ Aggiungi un esercizio</button><button class="btn pri" data-act="run" data-id="'+esc(r.id)+'">▶ Prova la routine</button></div>'+
+    '<div class="row" style="margin-top:18px"><button class="btn danger" data-act="rt-del">Elimina la routine</button></div>';
+}
+/* modifica di una routine: si salva subito (se erano quelle iniziali, da qui in poi diventano tue) */
+async function editRoutine(fn){
+  const arr=routines().map(r=>JSON.parse(JSON.stringify(r)));const r=arr.find(x=>x.id===S.v.id);if(!r)return;
+  fn(r);await saveRoutines(arr);
+}
 
 /* ---------- modalità palco ---------- */
 const P={on:false,ids:[],i:0,play:false,pos:0,last:0,raf:0,wake:null,from:null};
@@ -1012,12 +1373,16 @@ function palcoPlay(){const el=$('#pscroll');if(!el)return;P.play=true;P.pos=el.s
 function palcoStop(){P.play=false;cancelAnimationFrame(P.raf);palcoBar()}
 function palcoStep(d){const j=P.i+d;if(j<0||j>=P.ids.length)return;palcoStop();P.i=j;palcoRender();const el=$('#pscroll');if(el)el.scrollTop=0}
 function palcoPage(d){const el=$('#pscroll');if(!el)return;el.scrollBy({top:d*el.clientHeight*0.6,behavior:'smooth'})}
-document.addEventListener('visibilitychange',()=>{if(P.on&&document.visibilityState==='visible')wakeOn();if(document.visibilityState==='hidden'&&P.play)palcoStop()});
+document.addEventListener('visibilitychange',()=>{
+  if(P.on&&document.visibilityState==='visible')wakeOn();
+  if(document.visibilityState==='hidden'){if(P.play)palcoStop();if(R.on)runPause()} /* con lo schermo bloccato l'audio si ferma: meglio una pausa vera */
+});
 
 /* ---------- azioni ---------- */
 function goList(){S.view={name:'list'};render();window.scrollTo(0,0)}
 const ACT={
   tab:b=>{if(b.dataset.tab==='rep'&&S.tab==='rep'&&(S.view.name==='song'||S.view.name==='scaletta')){goList();return}
+    if(b.dataset.tab==='voce'&&S.tab==='voce'&&!R.on&&S.v.view!=='home'){S.v={view:'home'};render();window.scrollTo(0,0);return}
     S.tab=b.dataset.tab;lsSet('ct-tab',S.tab);if(S.tab==='rep'&&S.view.name==='song'&&!songById(S.view.id))S.view={name:'list'};render();window.scrollTo(0,0)},
   list:goList,
   open:b=>{S.view={name:'song',id:b.dataset.id};render();window.scrollTo(0,0)},
@@ -1129,6 +1494,33 @@ const ACT={
   pstep:b=>palcoStep(parseInt(b.dataset.d,10)),
   pvel:b=>{const s=palcoSong();if(!s)return;s.vel=Math.max(5,Math.min(150,(s.vel||VEL_DEF)+5*parseInt(b.dataset.d,10)));palcoBar();saveSongSoon(s)},
   psz:b=>{const n=Math.max(16,Math.min(64,(parseInt(lsGet('ct-pdim','28'),10)||28)+3*parseInt(b.dataset.d,10)));lsSet('ct-pdim',String(n));applyPalcoSize()},
+  run:b=>{const r=routineById(b.dataset.id);if(r)runStart(r.passi,r.nome,'routine')},
+  'v-ex':b=>{const e=exById(b.dataset.id);if(e)runStart([{es:e.id,min:999}],e.nome,'esercizio')},
+  'r-pause':()=>{if(R.pausedAt)runResume();else runPause()},
+  'r-skip':()=>{if(!R.on||R.single)return;const p=runProg();R.skipSec+=p.stepLeft+0.05;if(R.pausedAt){R.i=-2}runTick()},
+  'r-stop':()=>runFinish(false),
+  'r-bpm':b=>{if(!R.on)return;R.bpm=Math.max(40,Math.min(200,R.bpm+4*parseInt(b.dataset.d,10)));if(A.state)A.state.bpm=R.bpm;runTick()},
+  'v-home':()=>{S.v={view:'home'};render();window.scrollTo(0,0)},
+  'v-routines':()=>{S.v={view:'routines'};render();window.scrollTo(0,0)},
+  'v-redit':b=>{S.v={view:'redit',id:b.dataset.id};render();window.scrollTo(0,0)},
+  'v-range':async b=>{const k=b.dataset.k,d=parseInt(b.dataset.d,10);let lo=voceMin(),hi=voceMax();
+    if(k==='voceMin')lo=Math.max(28,Math.min(hi-12,lo+d));else hi=Math.min(96,Math.max(lo+12,hi+d));
+    await setImp('voceMin',lo);await setImp('voceMax',hi);render();
+    if(audioStart()){const t=A.ctx.currentTime+0.02,bus=A.master;tone(bus,k==='voceMin'?lo:hi,t,0.7,0.8)}},
+  'v-timbro':async b=>{await setImp('timbro',b.dataset.v);render();if(audioStart())ACT['v-test']()},
+  'v-test':()=>{if(!audioStart())return;silentHint();const t=A.ctx.currentTime+0.05,r=voceMin()+5;
+    [0,4,7,12].forEach((n,i)=>tone(A.master,r+n,t+i*0.32,0.3,0.8));tone(A.master,r,t+1.4,0.9,0.3);tone(A.master,r+4,t+1.4,0.9,0.3);tone(A.master,r+7,t+1.4,0.9,0.3)},
+  'r-new':async()=>{const r=normRoutine({nome:'La mia routine',passi:[{es:'scala5',min:2},{es:'arpeggio',min:2},{es:'defatica',min:1}]});
+    await saveRoutines(routines().concat(r));S.v={view:'redit',id:r.id};render();window.scrollTo(0,0)},
+  'r-reset':()=>openSheet('<h2>Tornare alle routine iniziali?</h2><p>Le tue modifiche alle routine spariscono. Il diario resta.</p><div class="acts"><button class="btn danger" data-act="r-reset-yes">Sì, torna a quelle iniziali</button><button class="btn pri" data-act="close-sheet">No</button></div>'),
+  'r-reset-yes':async()=>{delete S.imp.routine;await dbDel('impostazioni','routine');closeSheet();render()},
+  'rt-min':async b=>{await editRoutine(r=>{const p=r.passi[+b.dataset.i];p.min=Math.max(0.5,Math.min(30,p.min+0.5*parseInt(b.dataset.d,10)))});render()},
+  'rt-bpm':async b=>{await editRoutine(r=>{const p=r.passi[+b.dataset.i];p.bpm=Math.max(40,Math.min(200,(p.bpm||exById(p.es).bpm)+4*parseInt(b.dataset.d,10)))});render()},
+  'rt-move':async b=>{await editRoutine(r=>{const i=+b.dataset.i;if(i>0)[r.passi[i-1],r.passi[i]]=[r.passi[i],r.passi[i-1]]});render()},
+  'rt-rm':async b=>{await editRoutine(r=>{r.passi.splice(+b.dataset.i,1)});render()},
+  'rt-add':async()=>{await editRoutine(r=>{r.passi.push({es:'scala5',min:1})});render()},
+  'rt-del':()=>openSheet('<h2>Eliminare questa routine?</h2><p>Il diario resta. Puoi sempre tornare alle routine iniziali.</p><div class="acts"><button class="btn danger" data-act="rt-del-yes">Elimina</button><button class="btn pri" data-act="close-sheet">Tienila</button></div>'),
+  'rt-del-yes':async()=>{const id=S.v.id;await saveRoutines(routines().filter(r=>r.id!==id));closeSheet();S.v={view:'routines'};render()},
   'close-sheet':closeSheet,
   'reload-app':()=>location.reload()
 };
@@ -1140,6 +1532,8 @@ let prevT=0;
 document.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.in==='q'){S.q=el.value;const l=$('#list');if(l)l.innerHTML=listHTML();return}
+  if(el.dataset.in==='rt-name'){const v=el.value;clearTimeout(ACT._rn);ACT._rn=setTimeout(()=>editRoutine(r=>{r.nome=v.trim()||'La mia routine'}),400);return}
+  if(el.dataset.in==='rt-es'){const i=+el.dataset.i,v=el.value;editRoutine(r=>{r.passi[i].es=v;delete r.passi[i].bpm}).then(render);return}
   if(el.dataset.in==='scq'){S.scq=el.value;const box=$('#sc-pick'),sc=box&&scById(box.dataset.sc);if(sc)box.innerHTML=scPickHTML(sc);return}
   const f=el.dataset.f;if(!f||!S.draft)return;
   S.draft[f]=el.value;
@@ -1157,6 +1551,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();
+  if(R.on&&S.tab==='voce'&&e.key===' '&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();ACT['r-pause']()}
 });
 $('#cho-in').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f||!S.draft)return;
@@ -1180,6 +1575,7 @@ async function boot(){
     if(!S.imp.primoUso)await setImp('primoUso',new Date().toISOString());
     if(!S.imp.esempi){await dbPutMany('brani',ESEMPI.map(x=>normSong(Object.assign({},x,{esempio:true}))));await setImp('esempi',true)}
     S.brani=await dbAll('brani');
+    S.sess=await dbAll('sessioni');
   }catch(e){toast('Errore nel leggere i dati: '+(e&&e.message||e))}
   render();
 }

@@ -9,3 +9,6 @@ description: Cose note da verificare o sistemare
   se non va, l'app avvisa una volta «tocca ogni tanto»). Il browser integrato di prova rallenta le animazioni: lì lo scorrimento sembra lento.
 - Accordi `6/9` (es. `C6/9`) non sono riconosciuti: il `/` viene letto come basso.
 - Quando un accordo è più largo della sillaba sotto, la parola si allarga (spazio dentro la parola): è voluto, per non accavallare gli accordi.
+- Da verificare sull'iPhone (tappa 3): si sente l'audio con l'interruttore silenzioso attivo (`navigator.audioSession` c'è da iOS 17);
+  le note gravi (La2 ≈ 110 Hz) si capiscono dall'altoparlante; la pausa automatica quando si blocca lo schermo; il volume del pianoforte.
+- Il browser integrato di prova non fa sentire l'audio a chi prova: controllato solo che l'`AudioContext` sia «running» e che le note programmate siano giuste.
