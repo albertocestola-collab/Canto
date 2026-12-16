@@ -12,3 +12,5 @@ description: Cose note da verificare o sistemare
 - Da verificare sull'iPhone (tappa 3): si sente l'audio con l'interruttore silenzioso attivo (`navigator.audioSession` c'è da iOS 17);
   le note gravi (La2 ≈ 110 Hz) si capiscono dall'altoparlante; la pausa automatica quando si blocca lo schermo; il volume del pianoforte.
 - Il browser integrato di prova non fa sentire l'audio a chi prova: controllato solo che l'`AudioContext` sia «running» e che le note programmate siano giuste.
+- Da verificare sull'iPhone (Quaderno): il permesso del microfono nell'app installata, il volume dei memo registrati e riascoltati,
+  la riga degli accordi sopra il testo con la tastiera aperta, la condivisione di un memo. Provato solo con un microfono simulato nel browser integrato.

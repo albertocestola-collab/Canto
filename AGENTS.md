@@ -75,16 +75,29 @@ o sinusoide), programmato sull'orologio dell'`AudioContext` una ripetizione alla
 `{ id, inizio, giorno:'AAAA-MM-GG', secondi, cosa, tipo:'routine'|'esercizio' }`, salvate solo da 30 secondi in su.
 Il diario (`weekStats`) mostra la settimana da lunedì e i minuti, mai serie spezzate o rimproveri.
 
-Impostazioni nel database: `notazione` (`orig` | `it` | `en`), `scalette`, `voceMin` / `voceMax` (MIDI, di base 45 = La2 e 64 = Mi4,
+**Quaderno (tappa 5, fatta prima della 4 su richiesta di Alberto)**: i testi stanno nell'archivio `testi`:
+`{ id, title, key, cp, created, updated }` (`normTesto`). L'editor salva da solo (`testoDirty` → 600 ms → `testoFlush`, e subito quando
+si esce o l'app va in secondo piano). Mentre si scrive **non si chiama `render()`**: `qRefresh()` aggiorna solo anteprima, accordi e tonalità,
+così cursore e tastiera restano. Gli accordi si inseriscono con `chordInsert` + `execCommand('insertText')` (così «Annulla» funziona).
+Un testo nuovo lasciato vuoto sparisce (`quadLeave`); uno già scritto mai.
+**Memo vocali** nell'archivio `audio`: `{ id, testo, nome, mime, durata, creato, dati:ArrayBuffer }`; `testo` è l'id del testo **o del brano**.
+In memoria (`S.memi`) ci sono solo i dati, non i suoni. «Sposta nel Repertorio» crea il brano **con lo stesso id** e toglie il testo
+in una sola transazione: i memo restano attaccati. Eliminare un testo o un brano elimina anche i suoi memo (lo dice nella conferma).
+Registrare: `recStart` / `recStop` (aspetta che il memo sia salvato). Uscire dalla pagina o bloccare il telefono ferma e **salva**.
+
+Impostazioni nel database: `backupMemo` (metti i memo nel backup, di base sì), `notazione` (`orig` | `it` | `en`), `scalette`, `voceMin` / `voceMax` (MIDI, di base 45 = La2 e 64 = Mi4,
 almeno un'ottava di distanza), `timbro` (`piano` | `sine`), `routine`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
 sono già stati aggiunti una volta: se Alberto li cancella non tornano).
 Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo),
 `ct-pdim` (grandezza del testo nel palco), `ct-tab`, `ct-sil` (l'avviso «togli il silenzioso» è già stato dato).
 Nomi delle note: 60 = Do4 = Do centrale (`noteLabel`).
 
-**Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, sessioni, scalette, impostazioni}`.
+**Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, audio, sessioni, scalette, impostazioni}`.
+`audio` ha i memo in base64 (`b64`), solo se la casella «Metti anche i memo vocali» è accesa; «Copia il testo» non li mette mai.
 L'importazione mostra un'anteprima («aggiungo X, ne sostituisco Y, Z già uguali») e non cancella mai niente.
-Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file; le sessioni si aggiungono se il loro `id` è nuovo.
+Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file; le sessioni e i memo si aggiungono se il loro `id` è nuovo.
+I **testi del Quaderno** si sostituiscono solo se nel file sono più recenti (`mergeTesto`). Se un testo nel file è già un brano,
+passa dal Quaderno al Repertorio anche qui, a meno che qui sia più recente.
 Dalle impostazioni importa `notazione`, estensione della voce, timbro e routine, ciascuna solo se su questo dispositivo non è già scelta.
 Un **singolo brano** si salva come `.cho` (⋯ Altro → «Salva come file ChordPro», `songToChordPro`) e si apre da «Incolla un brano» →
 «Oppure apri un file»: passa dallo stesso controllo del testo incollato.
@@ -122,7 +135,10 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
 - Dalla tappa 3: l'audio parte solo dopo un tocco (`AudioContext` creato o ripreso nel gestore del tocco);
   interruttore silenzioso → `navigator.audioSession.type = 'playback'` dove c'è; con lo schermo bloccato JavaScript si ferma
   (i tempi si calcolano dall'ora d'inizio). Dalla tappa 4: microfono con `echoCancellation`, `noiseSuppression`,
-  `autoGainControl` spenti. Dalla tappa 5: `MediaRecorder` in `audio/mp4` sull'iPhone, `audio/webm` su Chrome.
+  `autoGainControl` spenti. Memo: `MediaRecorder` in AAC/mp4 dove si può
+  (iPhone e Chrome recente: si sente ovunque), altrimenti `audio/webm`. Prima di chiedere il microfono `audioSession.type` va messo a
+  `'play-and-record'`, e dopo di nuovo a `'playback'`: con `'playback'` l'iPhone non dà il microfono.
+- Condividere un file pesante: se prepararlo dura troppo, il tocco «scade» (`NotAllowedError`): `saveFile` mostra «Il file è pronto» e chiede un altro tocco.
 
 ## Come si prova
 1. Server locale: `.claude/launch.json` → configurazione `canto` (`python -m http.server 8765 --bind 127.0.0.1`).

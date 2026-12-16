@@ -247,6 +247,50 @@ function run(C){
   eq('mercoledì, ultima volta giovedì scorso: 6 giorni fa',[w2.gap,w2.oggi,w2.minuti],[6,false,0]);
   eq('nessuna sessione',C.weekStats([],lun).gap,null);
   eq('domenica appartiene alla stessa settimana del lunedì prima',C.weekStats([],new Date(2026,11,20,22)).keys[0],'2026-12-14');
+
+  /* --- quaderno: accordi di casa --- */
+  eq('accordi di Do',C.keyChords('Do','it'),['Do','Rem','Mim','Fa','Sol','Lam','Sol7']);
+  eq('accordi di F: con il bemolle',C.keyChords('F','en'),['F','Gm','Am','Bb','C','Dm','C7']);
+  eq('accordi di Lam',C.keyChords('Lam','it'),['Lam','Rem','Mim','Mi7','Fa','Sol','Do']);
+  eq('accordi di D (inglese) scritti in italiano',C.keyChords('D','it'),['Re','Mim','Fa#m','Sol','La','Sim','La7']);
+  eq('tonalità sconosciuta: nessun suggerimento',C.keyChords('boh','it'),[]);
+  eq('accordi già usati, dal più frequente, senza annotazioni',C.chordsIn('[Am]a [G]b [G]c [*x2]'),['G','Am']);
+  eq('notazione del testo: italiana',C.notationOf('la [Sol]la'),'it');
+  eq('notazione del testo: nessun accordo',C.notationOf('la la'),'');
+
+  /* --- quaderno: inserire un accordo e una sezione --- */
+  const put=(t,r)=>t.slice(0,r.from)+r.ins+t.slice(r.to);
+  const ci=(t,i,c)=>{const r=C.chordInsert(t,i,c),o=put(t,r);return [o,o.slice(r.caret)]};
+  eq('accordo al cursore',ci('ciao mare',5,'Am'),['ciao [Am]mare','mare']);
+  eq('accordo all\'inizio di un testo vuoto',ci('',0,'Do'),['[Do]','']);
+  eq('cursore dentro un accordo: va dopo',ci('[Am]mare',2,'G'),['[Am][G]mare','mare']);
+  eq('cursore subito dopo un accordo',ci('[Am]mare',4,'G'),['[Am][G]mare','mare']);
+  eq('cursore subito prima di un accordo',ci('[Am]mare',0,'G'),['[G][Am]mare','[Am]mare']);
+  eq('cursore su una riga {…}: va sulla riga dopo',ci('{comment: Strofa}\nciao',4,'G'),['{comment: Strofa}\n[G]\nciao','\nciao']);
+  eq('testo che comincia con una riga vuota',ci('\nciao',0,'G'),['[G]\nciao','\nciao']);
+  eq('la parentesi di un\'altra riga non conta',ci('[Am\nciao]',5,'G'),['[Am\nc[G]iao]','iao]']);
+  const si=(t,f,e,k)=>{const r=C.sectionInsert(t,f,e,k),o=put(t,r);return [o,o.slice(r.caret)]};
+  eq('strofa in un testo vuoto',si('',0,0,'strofa'),['{comment: Strofa}\n','']);
+  eq('strofa a metà riga: va sopra la riga, staccata',si('uno\ndue',5,5,'strofa'),['uno\n\n{comment: Strofa}\ndue','due']);
+  eq('ritornello vuoto: il cursore resta dentro',si('',0,0,'rit'),['{start_of_chorus}\n\n{end_of_chorus}','\n{end_of_chorus}']);
+  eq('ritornello intorno alle righe scelte',si('uno\n\ndue\ntre\nquattro',6,10,'rit')[0],'uno\n\n{start_of_chorus}\ndue\ntre\n{end_of_chorus}\nquattro');
+  eq('ritornello: l\'a capo finale della selezione non tira dentro la riga dopo',si('due\ntre',0,4,'rit')[0],'{start_of_chorus}\ndue\n{end_of_chorus}\ntre');
+  eq('prima riga cantata',C.firstLyric('{comment: Strofa}\n[Am]\n[Am]Ciao [G]mare'),'Ciao mare');
+
+  /* --- quaderno: memo vocali e importazione --- */
+  eq('iPhone: registra in mp4',C.pickMime(m=>m.startsWith('audio/mp4')),'audio/mp4;codecs=mp4a.40.2');
+  eq('Chrome senza AAC: registra in webm',C.pickMime(m=>m.includes('webm')),'audio/webm;codecs=opus');
+  eq('nessun formato conosciuto: decide il browser',C.pickMime(()=>false),'');
+  eq('estensione del file',['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus'].map(C.audioExt),['m4a','webm']);
+  eq('un tipo che non è audio non si importa',[C.okMime('text/html'),C.okMime('audio/webm;codecs=opus')],[false,true]);
+  const by=new Uint8Array(70001).map((x,i)=>(i*7)%256),rt=C.b64ToBytes(C.bytesToB64(by));
+  eq('memo nel backup: 70.001 byte andata e ritorno',rt.length===by.length&&by.every((x,i)=>x===rt[i]),true);
+  eq('base64 uguale a quello del browser',C.bytesToB64(new Uint8Array([104,105])),btoa('hi'));
+  const tst=(cp,u)=>({title:'a',key:'',cp,updated:u});
+  eq('importo un testo: nuovo',C.mergeTesto(undefined,tst('x','2026-12-10T10:00:00Z')),'add');
+  eq('importo un testo: uguale',C.mergeTesto(tst('x','2026-12-10T10:00:00Z'),tst('x','2026-12-12T10:00:00Z')),'same');
+  eq('importo un testo: più recente nel file',C.mergeTesto(tst('x','2026-12-10T10:00:00Z'),tst('y','2026-12-12T10:00:00Z')),'rep');
+  eq('importo un testo: più recente qui, resta',C.mergeTesto(tst('x','2026-12-12T10:00:00Z'),tst('y','2026-12-10T10:00:00Z')),'keep');
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

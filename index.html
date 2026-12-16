@@ -167,7 +167,6 @@ textarea.code{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
 @media (min-width:900px){#banner{left:auto;right:24px;bottom:24px;max-width:460px}}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:70;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;max-width:90vw;text-align:center}
 @media (min-width:900px){#toast{bottom:32px}}
-.soon{text-align:center;padding:40px 16px}
 .chip[aria-pressed="true"],.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .acts{margin:10px 0 4px}
 .tbar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
@@ -234,6 +233,49 @@ select{font:inherit;color:inherit;min-height:44px;padding:8px 10px;border-radius
 .steps select{flex:1 1 220px}
 .steps .num{min-width:3.6em;text-align:center;font-weight:700;font-size:.92rem}
 
+/* quaderno */
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qsaved{color:var(--muted);font-size:.9rem}
+.qtitle{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin:4px 0 10px}
+.qtitle input{font-family:var(--f-display);font-weight:800;font-size:1.25rem}
+.qtitle .field{margin:0}
+.qpanes{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.qpanes>.qp{min-width:0}
+.qtabs{display:flex;margin:0 0 8px}
+.qtabs button{flex:1}
+@media (max-width:899px){.qpanes[data-p="scrivi"]>.qprev,.qpanes[data-p="prova"]>.qwrite{display:none}}
+@media (min-width:900px){.qtabs{display:none}.qpanes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .qprev{position:sticky;top:72px;align-self:start;max-height:calc(100vh - 90px);overflow:auto}}
+.qchips{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 2px;-webkit-overflow-scrolling:touch}
+@media (min-width:900px){.qchips{top:61px;flex-wrap:wrap}}
+.qchips{scrollbar-width:none}.qchips::-webkit-scrollbar{display:none}
+.qchips .chip{flex:none;min-width:44px}
+textarea.lyr:focus-visible{outline-width:2px;outline-offset:-2px}
+.qchips .chip.c{color:var(--chord)}
+textarea.lyr{min-height:46vh;font-size:17px;line-height:1.6;resize:none;overflow:hidden}
+.qprev .tbar{position:static;border-bottom:0;margin:0;padding:4px 0 8px}
+.qprev .prevbox{max-height:none}
+.qprev .prevbox .song{font-size:var(--song-size)}
+#memo-box{margin-top:10px}
+.memos{list-style:none;margin:8px 0 0;padding:0}
+.memos li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.memos li:first-child{border-top:0}
+.memos .m{flex:1;min-width:0}
+.memos .m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memos .m small{font-variant-numeric:tabular-nums}
+.memos input[type=range]{width:100%;min-height:28px;margin:0;accent-color:var(--accent)}
+.recbtn{border-color:var(--danger)}
+.recbtn::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--danger)}
+.recon{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--danger-soft);border-radius:12px;padding:10px 12px}
+.recon b{font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.recon .dot{width:14px;height:14px;border-radius:50%;background:var(--danger);animation:recp 1.2s infinite}
+.recon .lv{flex:1;min-width:60px;height:8px;border-radius:99px;background:var(--surface);overflow:hidden}
+.recon .lv i{display:block;height:100%;width:0;background:var(--danger)}
+@keyframes recp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.recon .dot{animation:none}}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+
 /* modalità palco */
 #palco{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
 #palco .pbar{display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);
@@ -250,7 +292,6 @@ select{font:inherit;color:inherit;min-height:44px;padding:8px 10px;border-radius
 #palco .pbar.bot{gap:4px}
 #palco .pbar.bot .tbtn{min-width:44px}
 .pend{text-align:center;padding:20px 0}
-.soon svg{width:56px;height:56px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -608,7 +649,66 @@ const CantoCore=(()=>{
     const gap=last?Math.round((Date.parse(dayKey(now)+'T12:00:00')-Date.parse(last+'T12:00:00'))/864e5):null;
     return {days,keys,minuti:Math.round(sec/60),oggi:days[(now.getDay()+6)%7],gap};
   }
-  return {midiFreq,noteLabel,ESERCIZI,ROUTINE,exSpan,voiceRoots,exEvents,routineSec,routineProgress,dayKey,weekStats,
+  /* ---------------- QUADERNO: scrivere con gli accordi, memo vocali ---------------- */
+  /* gli accordi di casa di una tonalità: i più usati per scrivere */
+  function keyChords(key,nt){
+    const k=keyInfo(key);if(!k)return [];
+    const acc=k.acc||(prefersFlats(k.pc,k.minor)?'b':'#'),n=nt==='en'?'en':'it';
+    const g=k.minor?[[0,'m'],[5,'m'],[7,'m'],[7,'7'],[8,''],[10,''],[3,'']]:[[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m'],[7,'7']];
+    return g.map(([d,x])=>nameOf(k.pc+d,acc,n)+x);
+  }
+  /* gli accordi già scritti nel testo, dal più usato */
+  function chordsIn(cp){
+    const n=new Map(),re=/\[([^\]]*)\]/g;let m;
+    while((m=re.exec(cp))){const c=m[1].trim();if(parseChord(c))n.set(c,(n.get(c)||0)+1)}
+    return [...n].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  }
+  /* la notazione usata in un testo: quella del primo accordo */
+  function notationOf(cp){const c=chordsIn(String(cp||''));return c.length?parseChord(c[0]).nt:''}
+  /* dove va l'accordo: al cursore, ma mai dentro un altro accordo o una riga {…} */
+  function chordInsert(text,pos,chord){
+    pos=Math.max(0,Math.min(text.length,pos|0));
+    const ls=pos>0?text.lastIndexOf('\n',pos-1)+1:0;let le=text.indexOf('\n',pos);if(le<0)le=text.length;
+    const line=text.slice(ls,le);
+    if(/^\s*\{.*\}\s*$/.test(line))return {from:le,to:le,ins:'\n['+chord+']',caret:le+chord.length+3};
+    const open=line.lastIndexOf('[',pos-ls-1),close=open<0?-1:line.indexOf(']',open);
+    if(open>=0&&pos-ls>open&&close>=pos-ls)pos=ls+close+1;
+    return {from:pos,to:pos,ins:'['+chord+']',caret:pos+chord.length+2};
+  }
+  /* «Strofa» e «Ritornello»: righe intere; il ritornello abbraccia le righe selezionate */
+  function sectionInsert(text,from,to,kind){
+    const ls=from>0?text.lastIndexOf('\n',from-1)+1:0;let le=text.indexOf('\n',to);if(le<0)le=text.length;
+    if(to>from&&text[to-1]==='\n')le=to-1;
+    const before=ls>0&&text.slice(0,ls).slice(-2)!=='\n\n'?'\n':'';
+    if(kind==='rit'){
+      const body=text.slice(ls,le),head=before+'{start_of_chorus}\n';
+      return {from:ls,to:le,ins:head+body+'\n{end_of_chorus}',caret:ls+head.length+body.length};
+    }
+    const ins=before+'{comment: Strofa}\n';
+    return {from:ls,to:ls,ins,caret:ls+ins.length};
+  }
+  /* la prima riga cantata, senza accordi: per riconoscere un testo nell'elenco */
+  function firstLyric(cp){
+    for(const l of parseChordPro(cp))if(l.t==='line'){const t=l.segs.map(x=>x.t).join('').replace(/\s+/g,' ').trim();if(t)return t}
+    return '';
+  }
+  /* formato della registrazione: AAC in mp4 si sente ovunque (iPhone compreso); altrimenti webm */
+  const REC_MIME=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/mp4'];
+  const pickMime=ok=>REC_MIME.find(m=>ok(m))||'';
+  const baseMime=m=>String(m||'').split(';')[0].trim().toLowerCase();
+  const audioExt=m=>({'audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac','audio/webm':'webm','audio/ogg':'ogg','audio/mpeg':'mp3','audio/wav':'wav'}[baseMime(m)]||'audio');
+  const okMime=m=>audioExt(m)!=='audio';
+  /* byte ↔ testo base64, per mettere i memo nel backup */
+  function bytesToB64(u8){let o='';for(let i=0;i<u8.length;i+=32766)o+=btoa(String.fromCharCode.apply(null,u8.subarray(i,i+32766)));return o}
+  function b64ToBytes(b){const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
+  /* importare un testo: nuovo, uguale, più recente nel file (si sostituisce) o più recente qui (si lascia) */
+  function mergeTesto(old,nu){
+    if(!old)return 'add';
+    if(old.title===nu.title&&old.cp===nu.cp&&old.key===nu.key)return 'same';
+    return (Date.parse(nu.updated)||0)>(Date.parse(old.updated)||0)?'rep':'keep';
+  }
+  return {keyChords,chordsIn,notationOf,chordInsert,sectionInsert,firstLyric,pickMime,baseMime,audioExt,okMime,bytesToB64,b64ToBytes,mergeTesto,
+    midiFreq,noteLabel,ESERCIZI,ROUTINE,exSpan,voiceRoots,exEvents,routineSec,routineProgress,dayKey,weekStats,
     parseChord,isMinor,formatChord,transposeChord,prefersFlats,keyInfo,accFor,keyLabel,expandTabs,semisBetween,keyName,songToChordPro,
     sectionOf,classifyLine,mergeChordLine,convertToChordPro,parseChordPro,wordsOf,guessKey,nameOf};
 })();
@@ -653,6 +753,7 @@ function tx(store,mode,fn){
 }
 const dbAll=s=>tx(s,'readonly',st=>st.getAll());
 const dbPut=(s,v)=>tx(s,'readwrite',st=>st.put(v));
+const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k));
 const dbDel=(s,k)=>tx(s,'readwrite',st=>st.delete(k));
 const dbPutMany=(s,arr)=>tx(s,'readwrite',st=>{arr.forEach(v=>st.put(v))});
 async function setImp(k,v){S.imp[k]=v;await dbPut('impostazioni',{k,v})}
@@ -668,7 +769,7 @@ const ESEMPI=[
 ];
 
 /* ---------- stato ---------- */
-const S={sess:[],v:{view:'home'},tab:lsGet('ct-tab','rep'),view:{name:'list'},brani:[],imp:{},q:'',tr:{},acc:{},draft:null,persisted:null,est:null,imp2:null,cacheName:'',
+const S={testi:[],memi:[],qd:{view:'list',pane:'scrivi'},sess:[],v:{view:'home'},tab:lsGet('ct-tab','rep'),view:{name:'list'},brani:[],imp:{},q:'',tr:{},acc:{},draft:null,persisted:null,est:null,imp2:null,cacheName:'',
   list:'brani',tag:'',scq:''};
 if(!['rep','voce','quad','dati'].includes(S.tab))S.tab='rep';
 
@@ -766,19 +867,15 @@ function render(){
   const m=$('#main');
   if(S.tab==='rep')m.innerHTML=repHTML();
   else if(S.tab==='voce'){m.innerHTML=voceHTML();if(R.on)runTick()}
-  else if(S.tab==='quad')m.innerHTML=soonHTML('Quaderno','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-    'Qui scriverai i tuoi testi con gli accordi e i memo vocali (tappa 5).');
+  else if(S.tab==='quad'){m.innerHTML=quadHTML();quadAfter()}
   else m.innerHTML=datiHTML();
   if(S.tab==='rep'&&S.view.name==='edit')updatePreview();
   if(S.tab==='dati')refreshStorage();
-}
-function soonHTML(t,svg,txt){
-  return '<div class="head"><h1>'+esc(t)+'</h1></div><div class="card soon"><svg viewBox="0 0 24 24">'+svg+'</svg><h2 style="margin-top:12px">Arriva presto</h2><p class="muted">'+esc(txt)+'</p>'+
-    '<button class="btn pri" data-act="tab" data-tab="rep" style="margin-top:12px">Vai al repertorio</button></div>';
+  memoSync();
 }
 
 function needBackup(){
-  if(!S.brani.some(b=>!b.esempio))return false;
+  if(!S.brani.some(b=>!b.esempio)&&!S.testi.length&&!S.memi.length)return false;
   const ref=S.imp.ultimoBackup||S.imp.primoUso;
   return !ref||Date.now()-Date.parse(ref)>14*864e5;
 }
@@ -884,7 +981,8 @@ function songViewHTML(s){
     '</div>'+capo+
     (meta.length?'<div class="meta">'+meta.join(' · ')+'</div>':'')+
     (s.note?'<div class="meta" style="white-space:pre-wrap">'+esc(s.note)+'</div>':'')+
-    '<div class="song">'+songHTML(s.cp,o)+'</div>';
+    '<div class="song">'+songHTML(s.cp,o)+'</div>'+
+    (memosOf(s.id).length?'<div class="card"><h2>Memo vocali</h2><div id="memo-box">'+memoListHTML(s.id)+'</div></div>':'');
 }
 
 /* ---------- editor: incolla, controlla, modifica ---------- */
@@ -929,6 +1027,7 @@ function updatePreview(){const p=$('#prev');if(p&&S.draft)p.innerHTML=songHTML(S
 /* ---------- Dati ---------- */
 function fmtBytes(n){if(n==null)return '?';if(n<1024)return n+' byte';if(n<1048576)return (n/1024).toFixed(0)+' KB';if(n<1073741824)return (n/1048576).toFixed(1).replace('.',',')+' MB';return (n/1073741824).toFixed(1).replace('.',',')+' GB'}
 function daysAgo(iso){if(!iso)return null;return Math.floor((Date.now()-Date.parse(iso))/864e5)}
+const conMemo=()=>S.imp.backupMemo!==false;
 function datiHTML(){
   const nt=ntPref(),th=lsGet('ct-tema','scuro');
   const d=daysAgo(S.imp.ultimoBackup);
@@ -936,9 +1035,10 @@ function datiHTML(){
   const mine=S.brani.filter(b=>!b.esempio).length;
   return '<div class="head"><h1>Dati</h1></div>'+
     '<div class="card"><h2>Backup</h2><p>'+esc(last)+' '+(needBackup()?'<b style="color:var(--warn)">È ora di farne uno.</b>':'')+'</p>'+
-    '<p class="muted">Un file con tutti i brani ('+S.brani.length+', di cui '+mine+' tuoi). Mettilo su OneDrive: così li sposti tra iPhone e PC e non li perdi.</p>'+
+    '<p class="muted">Un file con tutti i brani ('+S.brani.length+', di cui '+mine+' tuoi)'+(S.testi.length?' e il Quaderno ('+plur(S.testi.length,'testo','testi')+')':'')+'. Mettilo su OneDrive: così li sposti tra iPhone e PC e non li perdi.</p>'+
+    (S.memi.length?'<label class="check"><input type="checkbox" data-in="memo-inc"'+(conMemo()?' checked':'')+'><span>Metti anche i memo vocali ('+S.memi.length+', circa '+esc(fmtBytes(S.memi.reduce((a,m)=>a+m.peso,0)*4/3))+')</span></label>':'')+
     '<div class="row"><button class="btn pri" data-act="export">Salva il backup</button><button class="btn" data-act="export-copy">Copia il testo</button></div></div>'+
-    '<div class="card"><h2>Importa</h2><p class="muted">Aggiunge i brani di un backup. Non cancella niente: prima ti mostro cosa cambia.</p>'+
+    '<div class="card"><h2>Importa</h2><p class="muted">Aggiunge i brani e i testi di un backup. Non cancella niente: prima ti mostro cosa cambia.</p>'+
     '<div class="row"><button class="btn" data-act="pick-file">Scegli il file</button></div>'+
     '<details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">Oppure incolla il testo del backup</summary>'+
     '<textarea class="code" id="imp-ta" rows="5" spellcheck="false" autocapitalize="off" placeholder="{&quot;app&quot;:&quot;canto&quot;, …}"></textarea>'+
@@ -949,7 +1049,7 @@ function datiHTML(){
     '<div class="field"><span>Tema</span><div class="seg" role="group">'+
       [['scuro','Scuro'],['chiaro','Chiaro'],['auto','Come il sistema']].map(([k,l])=>'<button data-act="set-tema" data-v="'+k+'" aria-pressed="'+(th===k)+'">'+l+'</button>').join('')+'</div></div></div>'+
     '<div class="card"><h2>Spazio</h2><p id="storage" class="muted">Calcolo…</p>'+
-    '<p class="muted"><small>I brani stanno solo su questo dispositivo, nel database del browser (IndexedDB). Non vanno su internet. Se elimini l\'app dalla Home, si cancellano: per questo c\'è il backup.</small></p></div>'+
+    '<p class="muted"><small>Brani, testi e memo stanno solo su questo dispositivo, nel database del browser (IndexedDB). Non vanno su internet. Se elimini l\'app dalla Home, si cancellano: per questo c\'è il backup.</small></p></div>'+
     '<p class="muted" style="text-align:center"><small id="ver">Canto</small></p>';
 }
 async function refreshStorage(){
@@ -976,23 +1076,34 @@ async function saveFile(name,text,mime){
     const f=new File([blob],name,{type:mime});
     if(navigator.canShare({files:[f]})){
       try{await navigator.share({files:[f],title:name});return 'share'}
-      catch(e){if(e&&e.name==='AbortError')return null}
+      catch(e){
+        if(e&&e.name==='AbortError')return null;
+        /* file pesante: il tocco è «scaduto» mentre lo preparavo, ne serve un altro */
+        if(e&&e.name==='NotAllowedError')return new Promise(res=>{
+          openSheet('<h2>Il file è pronto</h2><p>'+esc(name)+' · '+fmtBytes(blob.size)+'</p><div class="acts"><button class="btn pri" data-act="share-ready">Salva o condividi</button><button class="btn" data-act="close-sheet">Annulla</button></div>');
+          S.pronto={f,res};
+        });
+      }
     }
   }
   if(!navigator.standalone){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return 'download';
   }
+  if(typeof text!=='string'){toast('Questo dispositivo non riesce a salvare il file');return null}
   if(await copyText(text))return 'copy';
   openSheet('<h2>Copia il testo</h2><p class="muted">Non riesco a salvare il file: tieni premuto nel riquadro, «Seleziona tutto» e «Copia», poi incollalo in un file su OneDrive.</p>'+
     '<textarea class="code" rows="10" readonly>'+esc(text)+'</textarea><div class="acts"><button class="btn" data-act="close-sheet">Chiudi</button></div>');
   return 'text';
 }
-async function buildBackup(){
+async function buildBackup(conMemo){
+  await testoFlush();
   const [testi,sessioni]=await Promise.all([dbAll('testi'),dbAll('sessioni')]);
+  const audio=[];
+  if(conMemo)for(const m of S.memi){const r=await dbGet('audio',m.id);if(r)audio.push({id:r.id,testo:r.testo,nome:r.nome,mime:r.mime,durata:r.durata,creato:r.creato,b64:CantoCore.bytesToB64(new Uint8Array(r.dati))})}
   const imp={notazione:ntPref(),voceMin:voceMin(),voceMax:voceMax(),timbro:timbro()};
   if(Array.isArray(S.imp.routine))imp.routine=S.imp.routine;
-  return JSON.stringify({app:'canto',formato:1,esportato:new Date().toISOString(),brani:S.brani,testi,sessioni,scalette:scalette(),impostazioni:imp},null,1);
+  return JSON.stringify({app:'canto',formato:1,esportato:new Date().toISOString(),brani:S.brani,testi,audio,sessioni,scalette:scalette(),impostazioni:imp},null,1);
 }
 
 /* ---------- importare ---------- */
@@ -1000,11 +1111,14 @@ function analyzeImport(text){
   let o;
   try{o=JSON.parse(text)}catch(e){return {err:'Questo non è un file di backup di Canto (non riesco a leggerlo).'}}
   if(!o||typeof o!=='object'||o.app!=='canto'||!Array.isArray(o.brani))return {err:'Questo file non sembra un backup di Canto.'};
-  const add=[],rep=[];let same=0;
+  const add=[],rep=[],tMove=[],tAdd=[],tRep=[],memi=[];let same=0,tKeep=0;
   for(const raw of o.brani.slice(0,5000)){
     if(!raw||typeof raw!=='object')continue;
     const old=raw.id?songById(String(raw.id)):null;
     const n=normSong(raw,old);
+    /* sull'altro dispositivo l'hai spostato nel Repertorio: se qui nel Quaderno è più recente, resta qui */
+    const q=!old&&testoById(n.id);
+    if(q){if((Date.parse(q.updated)||0)>(Date.parse(n.updated)||0)){tKeep++;continue}tMove.push(n)}
     if(!old)add.push(n);else if(JSON.stringify(old)!==JSON.stringify(n))rep.push(n);else same++;
   }
   const extra=s=>Array.isArray(o[s])?o[s].filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id.length<=120).slice(0,20000):[];
@@ -1021,7 +1135,19 @@ function analyzeImport(text){
     if(!old)scAdd.push(x);else if(JSON.stringify(old)!==JSON.stringify(x))scRep.push(x);
   }
   const known=new Set(S.sess.map(x=>x.id));
-  return {add,rep,same,testi:extra('testi'),sessioni:extra('sessioni').filter(x=>!known.has(x.id)),nt,scAdd,scRep,voce};
+  for(const raw of extra('testi')){
+    const n=normTesto(raw);
+    if(songById(n.id)||add.some(b=>b.id===n.id)||tAdd.some(x=>x.id===n.id))continue; /* è già diventato un brano */
+    const r=CantoCore.mergeTesto(testoById(n.id),n);
+    if(r==='add')tAdd.push(n);else if(r==='rep')tRep.push(n);else if(r==='keep')tKeep++;
+  }
+  const haMemo=new Set(S.memi.map(m=>m.id)),casa=id=>songById(id)||testoById(id)||add.some(b=>b.id===id)||tAdd.some(t=>t.id===id);
+  for(const m of extra('audio')){
+    if(haMemo.has(m.id)||!casa(m.testo)||typeof m.b64!=='string'||!m.b64||!CantoCore.okMime(m.mime))continue;
+    haMemo.add(m.id);
+    memi.push({id:m.id,testo:m.testo,nome:str(m.nome,80)||'Memo',mime:str(m.mime,80),durata:Math.max(0,Math.min(86400,+m.durata||0)),creato:str(m.creato,40)||new Date().toISOString(),b64:m.b64});
+  }
+  return {add,rep,same,tAdd,tRep,tKeep,tMove,memi,sessioni:extra('sessioni').filter(x=>!known.has(x.id)),nt,scAdd,scRep,voce};
 }
 function showImport(text){
   const a=analyzeImport(text);
@@ -1031,19 +1157,28 @@ function showImport(text){
   lines.push(a.add.length?'Aggiungo <b>'+a.add.length+'</b> '+(a.add.length===1?'brano':'brani')+'.':'Nessun brano nuovo.');
   if(a.rep.length)lines.push('Ne sostituisco <b>'+a.rep.length+'</b> con la versione del file: '+a.rep.slice(0,5).map(b=>'«'+esc(b.title)+'»').join(', ')+(a.rep.length>5?'…':'')+'.');
   if(a.same)lines.push(a.same+' '+(a.same===1?'è già uguale':'sono già uguali')+': li lascio così.');
+  if(a.tMove.length)lines.push((a.tMove.length===1?'Passa':'Passano')+' dal Quaderno al Repertorio: '+a.tMove.slice(0,5).map(b=>'«'+esc(b.title)+'»').join(', ')+(a.tMove.length>5?'…':'')+'.');
+  if(a.tAdd.length||a.tRep.length)lines.push('Quaderno: '+[a.tAdd.length?'aggiungo '+plur(a.tAdd.length,'testo','testi'):'',a.tRep.length?'ne aggiorno '+a.tRep.length:''].filter(Boolean).join(', ')+'.');
+  if(a.tKeep)lines.push('Nel Quaderno '+(a.tKeep===1?'un testo è più recente':a.tKeep+' testi sono più recenti')+' qui: '+(a.tKeep===1?'lo lascio':'li lascio')+' così.');
+  if(a.memi.length)lines.push('Memo vocali: ne aggiungo '+a.memi.length+'.');
   if(a.sessioni.length)lines.push('Diario: aggiungo '+a.sessioni.length+' '+(a.sessioni.length===1?'sessione':'sessioni')+'.');
   if(a.scAdd.length||a.scRep.length)lines.push('Scalette: '+(a.scAdd.length?'aggiungo '+a.scAdd.length:'')+(a.scAdd.length&&a.scRep.length?', ':'')+(a.scRep.length?'ne sostituisco '+a.scRep.length:'')+'.');
   lines.push('<small class="muted">Non cancello niente di quello che hai già.</small>');
-  const nothing=!a.add.length&&!a.rep.length&&!a.testi.length&&!a.sessioni.length&&!a.scAdd.length&&!a.scRep.length;
+  const nothing=!a.add.length&&!a.rep.length&&!a.tAdd.length&&!a.tRep.length&&!a.memi.length&&!a.sessioni.length&&!a.scAdd.length&&!a.scRep.length;
   openSheet('<h2>Importa il backup</h2><p>'+lines.join('<br>')+'</p><div class="acts">'+
     (nothing?'<button class="btn pri" data-act="close-sheet">Ok, niente da fare</button>':'<button class="btn pri" data-act="import-do">Importa</button><button class="btn" data-act="close-sheet">Annulla</button>')+'</div>');
 }
 async function doImport(){
-  const a=S.imp2;if(!a)return;
+  const a=S.imp2;if(!a)return;let rotti=0;
   try{
     const songs=a.add.concat(a.rep);
     if(songs.length)await dbPutMany('brani',songs);
-    if(a.testi.length)await dbPutMany('testi',a.testi);
+    if(a.tAdd.length||a.tRep.length)await dbPutMany('testi',a.tAdd.concat(a.tRep));
+    for(const b of a.tMove)await dbDel('testi',b.id); /* dopo aver scritto il brano: non si perde niente */
+    for(const m of a.memi){
+      let u;try{u=CantoCore.b64ToBytes(m.b64)}catch(e){rotti++;continue}
+      const r=Object.assign({},m,{dati:u.buffer});delete r.b64;await dbPut('audio',r);
+    }
     if(a.sessioni.length)await dbPutMany('sessioni',a.sessioni);
     if(a.nt&&!S.imp.notazione)await setImp('notazione',a.nt);
     /* voce e routine: solo se su questo dispositivo non le hai ancora scelte */
@@ -1051,14 +1186,14 @@ async function doImport(){
     if(a.voce.timbro&&!S.imp.timbro)await setImp('timbro',a.voce.timbro);
     if(a.voce.routine&&!Array.isArray(S.imp.routine))await setImp('routine',a.voce.routine);
     if(a.scAdd.length||a.scRep.length)await setImp('scalette',scalette().filter(c=>!a.scRep.some(r=>r.id===c.id)).concat(a.scRep,a.scAdd));
-    S.brani=await dbAll('brani');S.sess=await dbAll('sessioni');
+    S.brani=await dbAll('brani');S.sess=await dbAll('sessioni');S.testi=(await dbAll('testi')).map(normTesto);S.memi=await memoIndex();
   }catch(e){toast('Importazione non riuscita: '+(e&&e.message||e));return}
-  S.imp2=null;closeSheet();toast('Fatto: '+(a.add.length+a.rep.length)+' brani importati');render();
+  S.imp2=null;closeSheet();toast(rotti?'Importato, ma '+plur(rotti,'memo era rovinato','memo erano rovinati')+' nel file':'Fatto: importato');render();
 }
 
 /* ---------- foglio e avvisi ---------- */
 function openSheet(html){const sh=$('#sheet');sh.innerHTML=html;sh.hidden=false;$('#backdrop').hidden=false;sh.scrollTop=0;const f=sh.querySelector('.btn.pri,.btn');if(f)f.focus({preventScroll:true})}
-function closeSheet(){$('#sheet').hidden=true;$('#backdrop').hidden=true;$('#sheet').innerHTML=''}
+function closeSheet(){$('#sheet').hidden=true;$('#backdrop').hidden=true;$('#sheet').innerHTML='';if(S.pronto){const w=S.pronto;S.pronto=null;w.res(null)}}
 function showBanner(msg){const bn=$('#banner');bn.innerHTML='<span><b>'+esc(msg)+'</b> Tocca «Ricarica»: i tuoi dati restano.</span><button class="btn pri" data-act="reload-app">Ricarica</button>';bn.hidden=false}
 function applyTheme(t){document.documentElement.dataset.theme=t;const dark=t==='scuro'||(t==='auto'&&!matchMedia('(prefers-color-scheme: light)').matches);
   document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#15110C':'#FBF6EE')}
@@ -1309,6 +1444,245 @@ async function editRoutine(fn){
   fn(r);await saveRoutines(arr);
 }
 
+/* ---------- QUADERNO: i miei testi ---------- */
+function normTesto(o){
+  o=o||{};const now=new Date().toISOString();
+  return {id:str(o.id,120)||newId('t'),title:str(o.title,200).trim(),key:str(o.key,12).trim(),cp:str(o.cp,200000),
+    created:str(o.created,40)||now,updated:str(o.updated,40)||now};
+}
+const testoById=id=>S.testi.find(t=>t.id===id);
+const curTesto=()=>S.qd.view==='edit'?testoById(S.qd.id):null;
+const testoTitle=t=>t.title.trim()||CantoCore.firstLyric(t.cp).slice(0,60)||'Senza titolo';
+const memosOf=id=>S.memi.filter(m=>m.testo===id).sort((a,b)=>a.creato.localeCompare(b.creato));
+const shortDate=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})};
+const plur=(n,a,b)=>n+' '+(n===1?a:b);
+/* si salva da solo: poco dopo l'ultima lettera, e subito quando esci */
+let qT=0,qDirty=null;
+function testoDirty(t){t.updated=new Date().toISOString();qDirty=t;const e=$('#q-saved');if(e)e.textContent='…';clearTimeout(qT);qT=setTimeout(testoFlush,600)}
+async function testoFlush(){
+  clearTimeout(qT);const t=qDirty;if(!t)return true;qDirty=null;
+  try{await dbPut('testi',t);const e=$('#q-saved');if(e&&!qDirty)e.textContent='Salvato';return true}
+  catch(e){if(!qDirty)qDirty=t;const x=$('#q-saved');if(x)x.textContent='Non salvato';toast('Non sono riuscito a salvare: '+(e&&e.message||e));return false}
+}
+/* uscire dall'editor: ferma la registrazione (e la tiene), salva; un testo nuovo rimasto vuoto sparisce */
+async function quadLeave(){
+  await recStop();
+  const t=curTesto();
+  if(t&&S.qd.nuovo&&!t.title.trim()&&!t.cp.trim()&&!memosOf(t.id).length){
+    clearTimeout(qT);if(qDirty===t)qDirty=null;S.testi=S.testi.filter(x=>x!==t);
+    try{await dbDel('testi',t.id)}catch(e){}
+    return true;
+  }
+  S.qd.nuovo=false;
+  return testoFlush();
+}
+function testoNew(){const t=normTesto({});S.testi.push(t);S.qd={view:'edit',id:t.id,pane:'scrivi',nuovo:true,sel:[0,0]};return t}
+
+function quadHTML(){
+  if(S.qd.view==='edit'){const t=curTesto();if(t)return quadEditHTML(t);S.qd={view:'list',pane:'scrivi'}}
+  const l=S.testi.slice().sort((a,b)=>b.updated.localeCompare(a.updated));
+  return '<div class="head"><h1>Quaderno</h1></div>'+
+    '<button class="btn pri big" data-act="q-new">＋ Nuovo testo</button>'+
+    '<button class="btn big recbtn" data-act="q-rec-new" style="margin-top:10px">Registra un\'idea</button>'+
+    (l.length?'<ul class="list">'+l.map(t=>{const n=memosOf(t.id).length,f=CantoCore.firstLyric(t.cp),k=songKey(t);
+      return '<li><button class="item" data-act="q-open" data-id="'+esc(t.id)+'"><span style="min-width:0"><span class="t">'+esc(testoTitle(t))+'</span><br><span class="a">'+
+        esc([shortDate(t.updated),n?plur(n,'memo','memo'):'',t.title.trim()?f.slice(0,60):''].filter(Boolean).join(' · '))+'</span></span>'+(k?'<span class="k">'+esc(keyShow(k))+'</span>':'')+'</button></li>'}).join('')+'</ul>'
+      :'<p class="empty">Qui stanno i tuoi testi e le idee cantate al volo.<br>Comincia da una parola, o da un motivo.</p>');
+}
+const qNt=t=>{const p=ntPref();return p!=='orig'?p:CantoCore.notationOf(t.cp)||'it'};
+function keyOptions(t){
+  const nt=qNt(t),cur=CantoCore.keyInfo(t.key),g=CantoCore.guessKey(t.cp);
+  const opt=minor=>[0,1,2,3,4,5,6,7,8,9,10,11].map(pc=>{
+    const n=CantoCore.nameOf(pc,CantoCore.prefersFlats(pc,minor)?'b':'#',nt)+(minor?'m':'');
+    return '<option value="'+n+'"'+(cur&&cur.pc===pc&&cur.minor===minor?' selected':'')+'>'+n+'</option>'}).join('');
+  return '<option value="">'+(g?'Auto ('+esc(CantoCore.transposeChord(g,0,{nt,acc:'keep'}))+')':'Auto')+'</option><optgroup label="Maggiore">'+opt(false)+'</optgroup><optgroup label="Minore">'+opt(true)+'</optgroup>';
+}
+function qChipsHTML(t){
+  const nt=qNt(t),used=CantoCore.chordsIn(t.cp).slice(0,8),key=songKey(t)||(nt==='en'?'C':'Do');
+  const id=c=>{const x=CantoCore.parseChord(c);return x.pc+'|'+x.suf+'|'+(x.bass?x.bass.pc:'')};
+  const seen=new Set(used.map(id)),all=used.concat(CantoCore.keyChords(key,nt).filter(c=>!seen.has(id(c))));
+  return all.map(c=>'<button class="chip c" data-act="q-ch" data-keep data-c="'+esc(c)+'" aria-label="Inserisci l\'accordo '+esc(c)+'">'+esc(c)+'</button>').join('')+
+    '<button class="chip" data-act="q-ch-other">Altro…</button>'+
+    '<button class="chip" data-act="q-sec" data-keep data-k="strofa">＋ Strofa</button><button class="chip" data-act="q-sec" data-keep data-k="rit">＋ Ritornello</button>';
+}
+function qBarHTML(t){
+  const o=trOpts(t),key=songKey(t),lab=CantoCore.keyLabel(key,o.sound,o.nt,o.mode);
+  return '<div class="tgroup"><button class="tbtn" data-act="q-tr" data-d="-1" aria-label="Giù di un semitono">−</button>'+
+    '<button class="tkey" data-act="q-tr0" aria-label="Torna alla tonalità scritta"><b>'+esc(lab||'Tonalità')+'</b><small>'+(o.sound?'tocca per tornare':'tonalità')+'</small></button>'+
+    '<button class="tbtn" data-act="q-tr" data-d="1" aria-label="Su di un semitono">+</button></div>'+
+    '<button class="chip" data-act="nt" aria-label="Cambia notazione">'+esc(NT_LABEL[o.nt])+'</button>'+
+    '<div class="tgroup"><button class="tbtn" data-act="sz" data-d="-1" aria-label="Testo più piccolo" style="font-size:.95rem">A−</button><button class="tbtn" data-act="sz" data-d="1" aria-label="Testo più grande">A+</button></div>';
+}
+function quadEditHTML(t){
+  const pane=S.qd.pane;
+  return '<div class="qhead"><button class="back" data-act="q-back">‹ Quaderno</button><span class="qsaved" id="q-saved" role="status">'+(S.qd.nuovo&&!t.cp?'Si salva da solo':'Salvato')+'</span></div>'+
+    '<div class="qtitle"><input type="text" id="q-title" data-q="title" value="'+esc(t.title)+'" maxlength="200" placeholder="Titolo" aria-label="Titolo" autocomplete="off">'+
+    '<label class="field"><span>Tonalità</span><select data-q="key" id="q-keysel">'+keyOptions(t)+'</select></label></div>'+
+    '<div class="seg qtabs" role="group" aria-label="Scrivi o anteprima"><button data-act="q-pane" data-v="scrivi" aria-pressed="'+(pane==='scrivi')+'">Scrivi</button><button data-act="q-pane" data-v="prova" aria-pressed="'+(pane==='prova')+'">Anteprima</button></div>'+
+    '<div class="qpanes" id="q-panes" data-p="'+pane+'"><div class="qp qwrite"><div class="qchips" id="q-chips">'+qChipsHTML(t)+'</div>'+
+      '<textarea class="lyr" id="q-ta" data-q="cp" lang="it" autocomplete="off" aria-label="Testo" placeholder="Scrivi le parole. Per un accordo, metti il cursore prima della sillaba e tocca l\'accordo qui sopra.">'+esc(t.cp)+'</textarea></div>'+
+      '<div class="qp qprev"><div class="tbar" id="q-bar">'+qBarHTML(t)+'</div><div class="prevbox"><div class="song" id="q-prev">'+songHTML(t.cp,trOpts(t))+'</div></div></div></div>'+
+    '<div class="card"><h2>Memo vocali</h2><div id="memo-box">'+memoBoxHTML(t.id)+'</div></div>'+
+    '<div class="row"><button class="btn" data-act="q-move">Sposta nel Repertorio</button><button class="btn danger" data-act="q-del">Elimina</button></div>';
+}
+function qGrow(){const ta=$('#q-ta');if(ta&&ta.offsetParent&&ta.scrollHeight>ta.clientHeight)ta.style.height=(ta.scrollHeight+40)+'px'}
+function quadAfter(){qGrow()}
+/* aggiorna solo quello che cambia: la casella di testo non si tocca, così cursore e tastiera restano */
+let qPT=0,qChipsT='';
+function qRefresh(){
+  const t=curTesto();if(!t||S.tab!=='quad')return;
+  const set=(sel,h)=>{const e=$(sel);if(e)e.innerHTML=h};
+  set('#q-bar',qBarHTML(t));set('#q-prev',songHTML(t.cp,trOpts(t)));
+  const ch=qChipsHTML(t);if(ch!==qChipsT){qChipsT=ch;set('#q-chips',ch)}
+  const ks=$('#q-keysel');if(ks&&document.activeElement!==ks)ks.innerHTML=keyOptions(t);
+}
+function qEdit(r){ /* scrive nel testo come se lo avessi digitato: così «Annulla» funziona */
+  const ta=$('#q-ta');if(!ta)return;
+  ta.focus({preventScroll:true});ta.setSelectionRange(r.from,r.to);
+  let ok=false;try{ok=document.execCommand('insertText',false,r.ins)}catch(e){}
+  if(!ok){ta.setRangeText(r.ins,r.from,r.to,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+  ta.setSelectionRange(r.caret,r.caret);S.qd.sel=[r.caret,r.caret];
+}
+const qSel=()=>{const ta=$('#q-ta');return ta&&document.activeElement===ta?[ta.selectionStart,ta.selectionEnd]:S.qd.sel||[ta?ta.value.length:0,ta?ta.value.length:0]};
+
+/* ---------- QUADERNO: memo vocali ---------- */
+const REC={st:'off',tok:0,mr:null,stream:null,chunks:[],t0:0,dur:0,timer:0,testo:null,p:null,done:null,an:null};
+const M={tid:null,urls:{},a:null,id:null};
+const REC_MAX=15*60; /* una registrazione dimenticata si ferma da sola */
+function audioType(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+async function recStart(tid){
+  if(REC.st!=='off')return;
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){openSheet('<h2>Non posso registrare</h2><p>Questo browser non permette di registrare l\'audio.</p><div class="acts"><button class="btn pri" data-act="close-sheet">Ok</button></div>');return}
+  memoStop();if(R.on)runPause();
+  const tok=++REC.tok;REC.st='ask';REC.testo=tid;memoBox();
+  audioType('play-and-record'); /* con «playback» l'iPhone non dà il microfono */
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+  catch(e){if(tok===REC.tok&&REC.st==='ask'){REC.st='off';audioType('playback');memoBox();micError(e)}return}
+  if(tok!==REC.tok||REC.st!=='ask'){stream.getTracks().forEach(x=>x.stop());return} /* sei uscito mentre chiedeva il permesso */
+  const mime=CantoCore.pickMime(m=>MediaRecorder.isTypeSupported(m));
+  try{
+    try{REC.mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:96000}:{})}catch(e){REC.mr=new MediaRecorder(stream)}
+    Object.assign(REC,{stream,chunks:[],dur:0,mime});
+    REC.p=new Promise(r=>{REC.done=r});
+    REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};
+    REC.mr.onstop=recSave;
+    stream.getAudioTracks().forEach(x=>{x.onended=()=>recStop()});
+    REC.mr.start();
+  }catch(e){stream.getTracks().forEach(x=>x.stop());REC.st='off';audioType('playback');memoBox();toast('Non riesco a registrare: '+(e&&e.message||e));return}
+  REC.st='on';REC.t0=Date.now();recLevel(stream);memoBox();
+  REC.timer=setInterval(recTick,150);
+}
+/* la barretta del livello: si vede subito se il microfono sente */
+function recLevel(stream){
+  REC.an=null;
+  try{const c=new (window.AudioContext||window.webkitAudioContext)(),an=c.createAnalyser();an.fftSize=1024;c.createMediaStreamSource(stream).connect(an);REC.an={c,an,buf:new Uint8Array(1024)}}catch(e){}
+}
+function recTick(){
+  if(REC.st!=='on')return;
+  const sec=(Date.now()-REC.t0)/1000,t=$('#rec-t'),l=$('#rec-l');
+  if(t)t.textContent=fmtTime(Math.floor(sec));
+  if(l&&REC.an){const b=REC.an.buf;REC.an.an.getByteTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v-128));l.style.width=Math.min(100,m/128*160)+'%'}
+  if(sec>=REC_MAX){recStop();toast('Registrazione fermata dopo 15 minuti: l\'ho salvata')}
+}
+/* ferma e salva; si può sempre aspettare: risponde quando il memo è al sicuro */
+function recStop(){
+  if(REC.st==='ask'){REC.st='off';REC.tok++;audioType('playback');memoBox();return Promise.resolve()}
+  if(REC.st==='on'){REC.st='save';REC.dur=(Date.now()-REC.t0)/1000;memoBox();if(REC.mr.state!=='inactive')REC.mr.stop()}
+  return REC.st==='save'?REC.p:Promise.resolve();
+}
+async function recSave(){
+  clearInterval(REC.timer);if(!REC.dur)REC.dur=(Date.now()-REC.t0)/1000;
+  REC.st='save';REC.stream.getTracks().forEach(x=>{x.onended=null;x.stop()});
+  if(REC.an){REC.an.c.close().catch(()=>{});REC.an=null}
+  audioType('playback');
+  const mime=REC.mr.mimeType||REC.mime||(REC.chunks[0]&&REC.chunks[0].type)||'audio/mp4',blob=new Blob(REC.chunks,{type:mime}),tid=REC.testo,now=new Date();
+  REC.chunks=[];
+  const nome='Memo del '+now.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+', '+now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  if(!blob.size)toast('Non ho registrato niente: riprova');
+  else try{
+    const t=testoById(tid);
+    if(t){if(!t.title.trim()&&!t.cp.trim()){t.title='Idea del '+now.toLocaleDateString('it-IT',{day:'numeric',month:'long'});const i=$('#q-title');if(i&&S.qd.id===tid)i.value=t.title}
+      testoDirty(t);await testoFlush()}
+    const m={id:newId('m'),testo:tid,nome,mime,durata:Math.round(REC.dur*10)/10,creato:now.toISOString(),dati:await blob.arrayBuffer()};
+    await dbPut('audio',m);S.memi.push(memoMeta(m));
+    if(M.tid===tid)M.urls[m.id]=URL.createObjectURL(blob);
+    toast('Memo salvato');
+  }catch(e){ /* per esempio spazio finito: la registrazione non si butta, si può salvare come file */
+    S.memoPerso={blob,nome};
+    openSheet('<h2>Non sono riuscito a salvare il memo</h2><p>Forse lo spazio è finito. Salvalo ora come file, così non lo perdi.</p><div class="acts"><button class="btn pri" data-act="memo-rescue">Salva come file</button><button class="btn" data-act="close-sheet">Lascia perdere</button></div>');
+  }
+  REC.st='off';const d=REC.done;REC.done=null;memoBox();if(d)d();
+}
+function micError(e){
+  const n=e&&e.name,no=n==='NotAllowedError'||n==='SecurityError';
+  openSheet('<h2>'+(no?'Il microfono è bloccato':n==='NotFoundError'?'Non trovo un microfono':'Il microfono non parte')+'</h2><p>'+
+    (no?'Per registrare devi dare il permesso. <b>Sull\'iPhone:</b> Impostazioni → App → Safari → Microfono → «Chiedi» o «Consenti», poi chiudi Canto e riaprilo. <b>Sul PC:</b> tocca l\'icona accanto all\'indirizzo e consenti il microfono.'
+      :n==='NotFoundError'?'Collega un microfono o delle cuffie con il microfono, poi riprova.':'Forse lo sta usando un\'altra app. Chiudila e riprova.')+'</p><div class="acts"><button class="btn pri" data-act="close-sheet">Ok</button></div>');
+}
+const memoMeta=m=>({id:m.id,testo:m.testo,nome:m.nome,mime:m.mime,durata:m.durata,creato:m.creato,peso:m.dati?m.dati.byteLength:0});
+/* all'avvio si leggono solo i dati dei memo, uno alla volta: i suoni non restano tutti in memoria */
+function memoIndex(){
+  return new Promise((res,rej)=>{const out=[],q=DB.transaction('audio','readonly').objectStore('audio').openCursor();
+    q.onsuccess=()=>{const c=q.result;if(!c){res(out);return}out.push(memoMeta(c.value));c.continue()};q.onerror=()=>rej(q.error)});
+}
+async function memoBlob(id){const m=await dbGet('audio',id);return m?new Blob([m.dati],{type:m.mime}):null}
+/* prepara i suoni del testo aperto: sull'iPhone «play» deve partire subito dentro il tocco */
+function memoSync(){
+  const tid=S.tab==='quad'&&S.qd.view==='edit'?S.qd.id:S.tab==='rep'&&S.view.name==='song'?S.view.id:null;
+  if(tid===M.tid)return;
+  memoStop();Object.values(M.urls).forEach(u=>URL.revokeObjectURL(u));M.urls={};M.tid=tid;
+  if(tid)memosOf(tid).forEach(m=>memoBlob(m.id).then(b=>{if(b&&M.tid===tid&&!M.urls[m.id])M.urls[m.id]=URL.createObjectURL(b)}).catch(()=>{}));
+}
+function memoStop(){if(M.a)M.a.pause();const id=M.id;M.id=null;if(id)memoRow(id)}
+async function memoPlay(id){
+  if(REC.st!=='off'){toast('Prima ferma la registrazione');return}
+  if(!M.a){M.a=new Audio();['timeupdate','play','pause'].forEach(n=>M.a.addEventListener(n,()=>{if(M.id)memoRow(M.id)}));
+    M.a.addEventListener('ended',()=>{const x=M.id;M.id=null;if(x)memoRow(x)})}
+  if(M.id===id){if(M.a.paused)M.a.play().catch(memoFail);else M.a.pause();return}
+  memoStop();if(R.on)runPause();
+  if(!M.urls[id]){const tid=M.tid,b=await memoBlob(id).catch(()=>null);if(!b||tid!==M.tid){if(!b)toast('Non trovo più questo memo');return}M.urls[id]=URL.createObjectURL(b)}
+  audioType('playback');
+  const pos=$('#mr-'+CSS.escape(id)),at=pos?+pos.value:0;
+  M.id=id;M.a.src=M.urls[id];if(at>0)M.a.currentTime=at;
+  M.a.play().catch(memoFail);
+}
+function memoFail(e){if(e&&e.name==='AbortError')return;const id=M.id;M.id=null;if(id)memoRow(id);toast('Questo dispositivo non riesce a suonare il memo: prova a salvarlo come file')}
+function memoRow(id){
+  const m=S.memi.find(x=>x.id===id);if(!m)return;
+  const on=M.id===id,play=on&&!M.a.paused,q=CSS.escape(id),b=$('#mp-'+q),r=$('#mr-'+q),t=$('#mt-'+q),cur=on?M.a.currentTime:0;
+  if(b){b.textContent=play?'❚❚':'▶';b.setAttribute('aria-label',(play?'Pausa ':'Ascolta ')+m.nome)}
+  if(r)r.value=cur;
+  if(t)t.textContent=on?fmtTime(Math.floor(cur))+' / '+fmtTime(m.durata):fmtTime(m.durata);
+}
+function memoListHTML(tid){
+  return '<ul class="memos">'+memosOf(tid).map(m=>{const on=M.id===m.id,cur=on?M.a.currentTime:0,play=on&&!M.a.paused,i=esc(m.id);
+    return '<li><button class="tbtn" id="mp-'+i+'" data-act="memo-play" data-id="'+i+'" aria-label="'+(play?'Pausa ':'Ascolta ')+esc(m.nome)+'">'+(play?'❚❚':'▶')+'</button>'+
+      '<span class="m"><b>'+esc(m.nome)+'</b><input type="range" id="mr-'+i+'" data-in="memo-pos" data-id="'+i+'" min="0" max="'+Math.max(0.1,m.durata)+'" step="0.1" value="'+cur+'" aria-label="Posizione"><small id="mt-'+i+'">'+(on?fmtTime(Math.floor(cur))+' / ':'')+fmtTime(m.durata)+'</small></span>'+
+      '<button class="tbtn" data-act="memo-more" data-id="'+i+'" aria-label="Altro su '+esc(m.nome)+'">⋯</button></li>'}).join('')+'</ul>';
+}
+function memoBoxHTML(tid){
+  const mine=REC.testo===tid;
+  return (mine&&REC.st==='on'?'<div class="recon"><span class="dot"></span><b id="rec-t">0:00</b><span class="lv"><i id="rec-l"></i></span><button class="btn pri" data-act="rec-stop">■ Ferma e salva</button></div>'
+    :mine&&REC.st==='ask'?'<p class="muted">Aspetto il permesso per il microfono…</p>'
+    :mine&&REC.st==='save'?'<p class="muted">Salvo il memo…</p>'
+    :'<button class="btn recbtn" data-act="rec-start">Registra un memo</button>')+
+    (memosOf(tid).length?memoListHTML(tid):mine&&REC.st!=='off'?'':'<p class="muted"><small>Canta l\'idea prima che scappi: resta attaccata a questo testo.</small></p>');
+}
+function memoBox(){
+  const b=$('#memo-box');if(!b)return;
+  if(S.tab==='quad'&&S.qd.view==='edit')b.innerHTML=memoBoxHTML(S.qd.id);
+  else if(S.tab==='rep'&&S.view.name==='song'){if(memosOf(S.view.id).length)b.innerHTML=memoListHTML(S.view.id);else b.parentElement.remove()}
+}
+async function memosDelete(tid){for(const m of memosOf(tid))await dbDel('audio',m.id);S.memi=S.memi.filter(m=>m.testo!==tid)}
+/* spostare: il brano tiene lo stesso id, così i memo restano attaccati; tutto o niente, in un'operazione sola */
+function testoToSong(t){
+  const b=normSong({id:t.id,title:testoTitle(t),key:songKey(t),cp:t.cp,created:t.created});
+  return new Promise((res,rej)=>{const x=DB.transaction(['brani','testi'],'readwrite');
+    x.objectStore('brani').put(b);x.objectStore('testi').delete(t.id);
+    x.oncomplete=()=>res(b);x.onerror=()=>rej(x.error);x.onabort=()=>rej(x.error||new Error('operazione annullata'))});
+}
+
 /* ---------- modalità palco ---------- */
 const P={on:false,ids:[],i:0,play:false,pos:0,last:0,raf:0,wake:null,from:null};
 const VEL_DEF=30;
@@ -1320,6 +1694,7 @@ async function wakeOn(){
 function wakeOff(){try{if(P.wake)P.wake.release()}catch(e){}P.wake=null}
 function palcoOpen(ids,i){
   if(!ids.length)return;
+  memoStop();
   P.ids=ids;P.i=Math.max(0,Math.min(ids.length-1,i||0));P.on=true;P.play=false;P.from=Object.assign({},S.view);
   applyPalcoSize();document.body.style.overflow='hidden';
   $('#palco').hidden=false;palcoRender();wakeOn();
@@ -1375,13 +1750,18 @@ function palcoStep(d){const j=P.i+d;if(j<0||j>=P.ids.length)return;palcoStop();P
 function palcoPage(d){const el=$('#pscroll');if(!el)return;el.scrollBy({top:d*el.clientHeight*0.6,behavior:'smooth'})}
 document.addEventListener('visibilitychange',()=>{
   if(P.on&&document.visibilityState==='visible')wakeOn();
-  if(document.visibilityState==='hidden'){if(P.play)palcoStop();if(R.on)runPause()} /* con lo schermo bloccato l'audio si ferma: meglio una pausa vera */
+  if(document.visibilityState==='hidden'){if(P.play)palcoStop();if(R.on)runPause(); /* con lo schermo bloccato l'audio si ferma: meglio una pausa vera */
+    testoFlush();if(REC.st==='on'&&matchMedia('(pointer:coarse)').matches)recStop()} /* sul telefono il microfono si spegne: il memo si salva */
 });
+window.addEventListener('pagehide',()=>{testoFlush()});
+window.addEventListener('beforeunload',e=>{if(REC.st==='on'||REC.st==='save')e.preventDefault()});
 
 /* ---------- azioni ---------- */
 function goList(){S.view={name:'list'};render();window.scrollTo(0,0)}
 const ACT={
-  tab:b=>{if(b.dataset.tab==='rep'&&S.tab==='rep'&&(S.view.name==='song'||S.view.name==='scaletta')){goList();return}
+  tab:async b=>{
+    if(S.tab==='quad'){if(!await quadLeave())return;if(S.qd.view==='edit'&&(b.dataset.tab==='quad'||!curTesto()))S.qd={view:'list',pane:'scrivi'}}
+    if(b.dataset.tab==='rep'&&S.tab==='rep'&&(S.view.name==='song'||S.view.name==='scaletta')){goList();return}
     if(b.dataset.tab==='voce'&&S.tab==='voce'&&!R.on&&S.v.view!=='home'){S.v={view:'home'};render();window.scrollTo(0,0);return}
     S.tab=b.dataset.tab;lsSet('ct-tab',S.tab);if(S.tab==='rep'&&S.view.name==='song'&&!songById(S.view.id))S.view={name:'list'};render();window.scrollTo(0,0)},
   list:goList,
@@ -1419,14 +1799,14 @@ const ACT={
     S.brani=S.brani.filter(x=>x.id!==s.id).concat(s);S.draft=null;S.view={name:'song',id:s.id};toast('Salvato');render();window.scrollTo(0,0);
   },
   'del-song':b=>{const s=songById(b.dataset.id);if(!s)return;
-    openSheet('<h2>Eliminare «'+esc(s.title)+'»?</h2><p>Non si può annullare. Se è in un backup, puoi reimportarlo.</p><div class="acts"><button class="btn danger" data-act="del-yes" data-id="'+esc(s.id)+'">Elimina</button><button class="btn pri" data-act="close-sheet">Tienilo</button></div>')},
-  'del-yes':async b=>{const id=b.dataset.id;try{await dbDel('brani',id)}catch(e){toast('Non sono riuscito a eliminarlo');return}
+    openSheet('<h2>Eliminare «'+esc(s.title)+'»?</h2><p>'+(memosOf(s.id).length?'Elimino anche i suoi memo vocali. ':'')+'Non si può annullare. Se è in un backup, puoi reimportarlo.</p><div class="acts"><button class="btn danger" data-act="del-yes" data-id="'+esc(s.id)+'">Elimina</button><button class="btn pri" data-act="close-sheet">Tienilo</button></div>')},
+  'del-yes':async b=>{const id=b.dataset.id;try{await dbDel('brani',id);await memosDelete(id)}catch(e){toast('Non sono riuscito a eliminarlo');return}
     const scs=scalette();if(scs.some(x=>x.brani.includes(id)))await setImp('scalette',scs.map(x=>Object.assign({},x,{brani:x.brani.filter(y=>y!==id)})));
     S.brani=S.brani.filter(x=>x.id!==id);S.draft=null;closeSheet();toast('Eliminato');goList()},
-  export:async b=>{b.disabled=true;try{const r=await saveFile('canto-backup-'+todayKey()+'.json',await buildBackup(),'application/json');
+  export:async b=>{b.disabled=true;try{const r=await saveFile('canto-backup-'+todayKey()+'.json',await buildBackup(conMemo()),'application/json');
       if(r==='share'||r==='download'||r==='copy'){await setImp('ultimoBackup',new Date().toISOString());toast(r==='copy'?'Copiato negli appunti':r==='download'?'File salvato nei Download':'Fatto')}}
     catch(e){toast('Backup non riuscito: '+(e&&e.message||e))}render()},
-  'export-copy':async()=>{const t=await buildBackup();if(await copyText(t)){await setImp('ultimoBackup',new Date().toISOString());toast('Copiato: incollalo in un file');render()}else toast('Non riesco a copiare')},
+  'export-copy':async()=>{const t=await buildBackup(false);if(await copyText(t)){await setImp('ultimoBackup',new Date().toISOString());toast(S.memi.length?'Copiato, senza i memo vocali: incollalo in un file':'Copiato: incollalo in un file');render()}else toast('Non riesco a copiare')},
   'pick-file':()=>{const f=$('#file-in');f.value='';f.click()},
   'import-ta':()=>{const t=$('#imp-ta');if(!t||!t.value.trim()){toast('Incolla prima il testo del backup');return}showImport(t.value)},
   'import-do':doImport,
@@ -1522,8 +1902,52 @@ const ACT={
   'rt-del':()=>openSheet('<h2>Eliminare questa routine?</h2><p>Il diario resta. Puoi sempre tornare alle routine iniziali.</p><div class="acts"><button class="btn danger" data-act="rt-del-yes">Elimina</button><button class="btn pri" data-act="close-sheet">Tienila</button></div>'),
   'rt-del-yes':async()=>{const id=S.v.id;await saveRoutines(routines().filter(r=>r.id!==id));closeSheet();S.v={view:'routines'};render()},
   'close-sheet':closeSheet,
-  'reload-app':()=>location.reload()
+  'reload-app':async()=>{await recStop();if(await testoFlush())location.reload()},
+  'q-new':()=>{testoNew();render();window.scrollTo(0,0);const i=$('#q-ta');if(i)i.focus({preventScroll:true})},
+  'q-rec-new':()=>{const t=testoNew();render();window.scrollTo(0,0);recStart(t.id);const b=$('#memo-box');if(b)b.scrollIntoView({block:'center'})},
+  'q-open':b=>{S.qd={view:'edit',id:b.dataset.id,pane:'scrivi'};render();window.scrollTo(0,0)},
+  'q-back':async()=>{if(!await quadLeave())return;S.qd={view:'list',pane:'scrivi'};render();window.scrollTo(0,0)},
+  'q-pane':b=>{S.qd.pane=b.dataset.v;const p=$('#q-panes');if(p)p.dataset.p=S.qd.pane;document.querySelectorAll('.qtabs button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));qRefresh();qGrow()},
+  'q-tr':b=>{const id=S.qd.id;let n=(S.tr[id]||0)+parseInt(b.dataset.d,10);if(n>=12||n<=-12)n=0;S.tr[id]=n;qRefresh()},
+  'q-tr0':()=>{S.tr[S.qd.id]=0;qRefresh()},
+  'q-ch':b=>{const ta=$('#q-ta');if(ta)qEdit(CantoCore.chordInsert(ta.value,qSel()[0],b.dataset.c))},
+  'q-sec':b=>{const ta=$('#q-ta'),s=qSel();if(ta)qEdit(CantoCore.sectionInsert(ta.value,s[0],s[1],b.dataset.k))},
+  'q-ch-other':()=>{S.qd.sel=qSel();openSheet('<h2>Quale accordo?</h2><input type="text" id="q-chin" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="es. Rem7, Sol/Si, F#m" aria-label="Accordo"><div class="acts"><button class="btn pri" data-act="q-ch-ok">Inserisci</button><button class="btn" data-act="close-sheet">Annulla</button></div>');$('#q-chin').focus()},
+  'q-ch-ok':()=>{const i=$('#q-chin'),c=i?i.value.replace(/[[\]{}]/g,'').trim():'',ta=$('#q-ta');if(!c||!ta){if(i)i.focus();return}
+    const r=CantoCore.chordInsert(ta.value,S.qd.sel[0],c);closeSheet();qEdit(r);if(!CantoCore.parseChord(c))toast('Non riconosco «'+c+'»: lo scrivo, ma non cambia con la tonalità')},
+  'q-del':()=>{const t=curTesto();if(!t)return;const n=memosOf(t.id).length+(REC.st==='on'?1:0);
+    openSheet('<h2>Eliminare «'+esc(testoTitle(t))+'»?</h2><p>'+(n?'Elimino anche '+(n===1?'il suo memo vocale':'i suoi '+n+' memo vocali')+'. ':'')+'Non si può annullare.</p><div class="acts"><button class="btn danger" data-act="q-del-yes">Elimina</button><button class="btn pri" data-act="close-sheet">Tienilo</button></div>')},
+  'q-del-yes':async()=>{const t=curTesto();if(!t)return;closeSheet();await recStop();clearTimeout(qT);qDirty=null;memoStop();
+    try{await dbDel('testi',t.id);await memosDelete(t.id)}catch(e){toast('Non sono riuscito a eliminarlo');return}
+    S.testi=S.testi.filter(x=>x.id!==t.id);S.qd={view:'list',pane:'scrivi'};toast('Eliminato');render();window.scrollTo(0,0)},
+  'q-move':()=>{const t=curTesto();if(!t)return;if(!t.cp.trim()){toast('Scrivi prima qualche parola');return}
+    openSheet('<h2>Spostare nel Repertorio?</h2><p>«'+esc(testoTitle(t))+'» esce dal Quaderno e diventa un brano: potrai usarlo nel palco e nelle scalette, e modificarlo ancora. I memo vocali restano con lui.</p><div class="acts"><button class="btn pri" data-act="q-move-yes">Sposta</button><button class="btn" data-act="close-sheet">Non ancora</button></div>')},
+  'q-move-yes':async()=>{const t=curTesto();if(!t)return;closeSheet();if(!await quadLeave())return;
+    let b;try{b=await testoToSong(t)}catch(e){toast('Non sono riuscito a spostarlo: è ancora nel Quaderno');return}
+    S.testi=S.testi.filter(x=>x.id!==t.id);S.brani=S.brani.filter(x=>x.id!==b.id).concat(b);S.qd={view:'list',pane:'scrivi'};
+    S.tab='rep';lsSet('ct-tab','rep');S.list='brani';S.view={name:'song',id:b.id};toast('Ora è nel Repertorio');render();window.scrollTo(0,0)},
+  'rec-start':()=>recStart(S.qd.id),
+  'rec-stop':()=>recStop(),
+  'memo-play':b=>memoPlay(b.dataset.id),
+  'memo-more':b=>{const m=S.memi.find(x=>x.id===b.dataset.id);if(!m)return;const i=esc(m.id);
+    openSheet('<h2>'+esc(m.nome)+'</h2><p class="muted">'+fmtTime(m.durata)+' · '+esc(fmtBytes(m.peso))+'</p><label class="field"><span>Nome</span><input type="text" id="memo-name" maxlength="80" value="'+esc(m.nome)+'"></label>'+
+      '<div class="menu"><button class="btn" data-act="memo-rename" data-id="'+i+'">Salva il nome</button><button class="btn" data-act="memo-file" data-id="'+i+'">Condividi o salva come file</button><button class="btn danger" data-act="memo-del" data-id="'+i+'">Elimina il memo</button><button class="btn ghost" data-act="close-sheet">Chiudi</button></div>');
+    const u=M.urls[m.id];if(!u)memoBlob(m.id).then(x=>{if(x&&M.tid===m.testo&&!M.urls[m.id])M.urls[m.id]=URL.createObjectURL(x)}).catch(()=>{})},
+  'memo-rename':async b=>{const i=$('#memo-name'),n=i?i.value.trim():'',m=S.memi.find(x=>x.id===b.dataset.id);if(!n||!m){if(i)i.focus();return}
+    try{const r=await dbGet('audio',m.id);r.nome=n;await dbPut('audio',r);m.nome=n}catch(e){toast('Non sono riuscito a salvare');return}closeSheet();memoBox()},
+  'memo-file':async b=>{const m=S.memi.find(x=>x.id===b.dataset.id);if(!m)return;closeSheet();
+    const x=await memoBlob(m.id).catch(()=>null);if(!x){toast('Non trovo più questo memo');return}
+    if(await saveFile(safeName(m.nome)+'.'+CantoCore.audioExt(m.mime),x,CantoCore.baseMime(m.mime))==='download')toast('File salvato nei Download')},
+  'memo-rescue':async()=>{const x=S.memoPerso;if(!x)return;closeSheet();if(await saveFile(safeName(x.nome)+'.'+CantoCore.audioExt(x.blob.type),x.blob,CantoCore.baseMime(x.blob.type)))S.memoPerso=null},
+  'memo-del':b=>{const m=S.memi.find(x=>x.id===b.dataset.id);if(!m)return;
+    openSheet('<h2>Eliminare questo memo?</h2><p>«'+esc(m.nome)+'», '+fmtTime(m.durata)+'. Non si può annullare.</p><div class="acts"><button class="btn danger" data-act="memo-del-yes" data-id="'+esc(m.id)+'">Elimina</button><button class="btn pri" data-act="close-sheet">Tienilo</button></div>')},
+  'memo-del-yes':async b=>{const id=b.dataset.id;if(M.id===id)memoStop();closeSheet();
+    try{await dbDel('audio',id)}catch(e){toast('Non sono riuscito a eliminarlo');return}S.memi=S.memi.filter(x=>x.id!==id);toast('Eliminato');memoBox()},
+  'share-ready':async()=>{const w=S.pronto;if(!w)return;S.pronto=null;let r=null;try{await navigator.share({files:[w.f],title:w.f.name});r='share'}catch(e){if(!e||e.name!=='AbortError')toast('Non riesco a condividere il file')}closeSheet();w.res(r)}
 };
+/* i pulsanti degli accordi non devono togliere il cursore (e la tastiera) dal testo */
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-keep]'))e.preventDefault()});
+document.addEventListener('selectionchange',()=>{const ta=document.activeElement;if(ta&&ta.id==='q-ta')S.qd.sel=[ta.selectionStart,ta.selectionEnd]});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b)}
@@ -1531,6 +1955,13 @@ document.addEventListener('click',e=>{
 let prevT=0;
 document.addEventListener('input',e=>{
   const el=e.target;
+  if(el.dataset.q){
+    const t=curTesto();if(!t)return;t[el.dataset.q]=el.value;testoDirty(t);
+    if(el.dataset.q==='cp'){qGrow();clearTimeout(qPT);qPT=setTimeout(qRefresh,150)}else if(el.dataset.q==='key')qRefresh();
+    return;
+  }
+  if(el.dataset.in==='memo-pos'){if(M.id===el.dataset.id)M.a.currentTime=+el.value;return}
+  if(el.dataset.in==='memo-inc'){S.imp.backupMemo=el.checked;setImp('backupMemo',el.checked).catch(()=>{});return}
   if(el.dataset.in==='q'){S.q=el.value;const l=$('#list');if(l)l.innerHTML=listHTML();return}
   if(el.dataset.in==='rt-name'){const v=el.value;clearTimeout(ACT._rn);ACT._rn=setTimeout(()=>editRoutine(r=>{r.nome=v.trim()||'La mia routine'}),400);return}
   if(el.dataset.in==='rt-es'){const i=+el.dataset.i,v=el.value;editRoutine(r=>{r.passi[i].es=v;delete r.passi[i].bpm}).then(render);return}
@@ -1551,6 +1982,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();
+  if(e.key==='Enter'&&e.target.id==='q-chin'){e.preventDefault();ACT['q-ch-ok']()}
   if(R.on&&S.tab==='voce'&&e.key===' '&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();ACT['r-pause']()}
 });
 $('#cho-in').addEventListener('change',async e=>{
@@ -1560,7 +1992,7 @@ $('#cho-in').addEventListener('change',async e=>{
 });
 $('#file-in').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  if(f.size>50*1048576){toast('Il file è troppo grande');return}
+  if(f.size>300*1048576){toast('Il file è troppo grande');return}
   try{showImport(await f.text())}catch(err){toast('Non riesco a leggere il file')}
 });
 
@@ -1576,6 +2008,8 @@ async function boot(){
     if(!S.imp.esempi){await dbPutMany('brani',ESEMPI.map(x=>normSong(Object.assign({},x,{esempio:true}))));await setImp('esempi',true)}
     S.brani=await dbAll('brani');
     S.sess=await dbAll('sessioni');
+    S.testi=(await dbAll('testi')).map(normTesto);
+    S.memi=await memoIndex();
   }catch(e){toast('Errore nel leggere i dati: '+(e&&e.message||e))}
   render();
 }
