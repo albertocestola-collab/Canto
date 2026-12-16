@@ -23,7 +23,7 @@ Aggiornato: 16/12/2026 · versione `canto-v4`
 - [x] **Tappa 5 – Il quaderno** (16/12/2026, `canto-v4`). Fatta prima della 4 perché Alberto ha chiesto «sezione quaderno».
       Testi che si salvano da soli, accordi con un tocco (quelli già usati e quelli della tonalità), «＋ Strofa» e «＋ Ritornello»,
       anteprima trasponibile (di fianco sul PC, in una scheda sul telefono), «Registra un'idea» dall'elenco, memo vocali
-      (ascolta, rinomina, condividi, elimina), «Sposta nel Repertorio» con i memo, backup con i memo a scelta. 240 prove.
+      (ascolta, rinomina, condividi, elimina), «Sposta nel Repertorio» con i memo, backup con i memo a scelta. 240 prove, anche online. **Pubblicata** il 16/12/2026.
       **In attesa**: la prova di Alberto, soprattutto il microfono e l'ascolto dei memo sull'iPhone.
 
 ## Richieste di Alberto in attesa
