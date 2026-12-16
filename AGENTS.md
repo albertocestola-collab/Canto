@@ -80,22 +80,27 @@ Il diario (`weekStats`) mostra la settimana da lunedì e i minuti, mai serie spe
 si esce o l'app va in secondo piano). Mentre si scrive **non si chiama `render()`**: `qRefresh()` aggiorna solo anteprima, accordi e tonalità,
 così cursore e tastiera restano. Gli accordi si inseriscono con `chordInsert` + `execCommand('insertText')` (così «Annulla» funziona).
 Un testo nuovo lasciato vuoto sparisce (`quadLeave`); uno già scritto mai.
-**Memo vocali** nell'archivio `audio`: `{ id, testo, nome, mime, durata, creato, dati:ArrayBuffer }`; `testo` è l'id del testo **o del brano**.
+**Registrazioni** (prima «memo vocali») nell'archivio `audio`: `{ id, testo, nome, mime, durata, creato, aggiornato, dati:ArrayBuffer }`;
+`testo` è l'id del testo **o del brano** (cover), oppure `''` = libera, da associare. `memoHome(m)` dice a cosa è associata (`null` = libera, anche se l'id non esiste più).
+`memoSet` cambia nome o associazione e aggiorna `aggiornato`. Si associano da Quaderno → Registrazioni, dal menu ⋯, o dalla pagina del brano («Associa una registrazione già fatta»).
 In memoria (`S.memi`) ci sono solo i dati, non i suoni. «Sposta nel Repertorio» crea il brano **con lo stesso id** e toglie il testo
-in una sola transazione: i memo restano attaccati. Eliminare un testo o un brano elimina anche i suoi memo (lo dice nella conferma).
-Registrare: `recStart` / `recStop` (aspetta che il memo sia salvato). Uscire dalla pagina o bloccare il telefono ferma e **salva**.
+in una sola transazione: le registrazioni restano attaccate. Eliminando un testo o un brano la conferma ha «Tieni le registrazioni nel Quaderno», già spuntata: diventano libere, con il titolo nel nome.
+Registrare: `recStart` / `recStop` (aspetta il salvataggio). Si continua a registrare **cambiando pagina**; si ferma con «Ferma» (barra in basso o palco),
+bloccando il telefono o dopo 15 minuti, e **salva** sempre.
 
 Impostazioni nel database: `backupMemo` (metti i memo nel backup, di base sì), `notazione` (`orig` | `it` | `en`), `scalette`, `voceMin` / `voceMax` (MIDI, di base 45 = La2 e 64 = Mi4,
 almeno un'ottava di distanza), `timbro` (`piano` | `sine`), `routine`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
 sono già stati aggiunti una volta: se Alberto li cancella non tornano).
 Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo),
-`ct-pdim` (grandezza del testo nel palco), `ct-tab`, `ct-sil` (l'avviso «togli il silenzioso» è già stato dato).
+`ct-pdim` (grandezza del testo nel palco), `ct-ui` (`100` | `115` | `130`, grandezza di tutta l'app), `ct-ord` (`az` | `rec` | `new`, ordine dei brani),
+`ct-aperti` (gli ultimi brani aperti), `ct-bozza` (brano nuovo lasciato a metà: l'elenco propone «Riprendi»), `ct-tab`, `ct-sil` (l'avviso «togli il silenzioso» è già stato dato).
 Nomi delle note: 60 = Do4 = Do centrale (`noteLabel`).
 
 **Backup**: file `canto-backup-AAAA-MM-GG.json` con `{app:'canto', formato:1, esportato, brani, testi, audio, sessioni, scalette, impostazioni}`.
-`audio` ha i memo in base64 (`b64`), solo se la casella «Metti anche i memo vocali» è accesa; «Copia il testo» non li mette mai.
+`audio` ha i memo in base64 (`b64`), solo se la casella «Anche le registrazioni» è accesa; «Copia il testo» non li mette mai.
 L'importazione mostra un'anteprima («aggiungo X, ne sostituisco Y, Z già uguali») e non cancella mai niente.
-Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file; le sessioni e i memo si aggiungono se il loro `id` è nuovo.
+Brani e scalette con lo stesso `id` vengono sostituiti dalla versione del file; le sessioni e le registrazioni si aggiungono se il loro `id` è nuovo.
+Di una registrazione che c'è già si aggiornano nome e associazione se nel file sono più recenti (`mergeMemo`), mai il suono; se il suo brano non esiste, entra come libera.
 I **testi del Quaderno** si sostituiscono solo se nel file sono più recenti (`mergeTesto`). Se un testo nel file è già un brano,
 passa dal Quaderno al Repertorio anche qui, a meno che qui sia più recente.
 Dalle impostazioni importa `notazione`, estensione della voce, timbro e routine, ciascuna solo se su questo dispositivo non è già scelta.
@@ -128,6 +133,22 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    Tastiera e pedali Bluetooth: spazio = scorri/pausa, ←/→ = brano prima/dopo, ↑/↓ o PagSu/PagGiù = mezza pagina, Esc = esci.
    Con `index.html?prove` l'app non parte (niente database né service worker): serve a `test.html`.
 
+4. **Cose comuni a tutte le pagine** (dalla `canto-v5`):
+   - **Barra in basso** (`#dock`, `dock()`): registrazione in corso, ascolto (posizione, −10 s, chiudi), riscaldamento lasciato aperto.
+     È l'unico posto per fermare una registrazione, oltre al palco.
+   - **Gesto «indietro»**: quando si è dentro qualcosa c'è **una** voce finta nella cronologia; `popstate` fa la stessa cosa del pulsante «‹»
+     (chiude il pannello, esce dal palco, mette in pausa l'esercizio, chiede prima di buttare un brano non salvato).
+   - `go()` = cambia pagina (fuoco sul titolo, posizione dell'elenco ricordata); `render()` = ridisegna e rimette il fuoco dov'era (`focusSel`/`refocus`).
+   - Sotto un pannello o il palco la pagina è `inert`. `say()` annuncia ai lettori di schermo. `openSheet`/`closeSheet` per i pannelli.
+   - Icone: solo `ic('nome')` (SVG in `IC`); pulsante con la sola icona: `ib()`, che vuole sempre l'etichetta. Niente emoji nell'interfaccia.
+   - PC (da 900 px): nel Repertorio elenco a sinistra e brano a destra (`.split`, `WIDE`).
+
+## Regole di aspetto e accessibilità
+- Contrasto del testo almeno 4,5:1 nei due temi; pulsanti almeno 44 × 44; niente scorrimento di lato nemmeno a 320 px con le scritte al 130%.
+- Campi di testo da almeno 16 px (sotto, l'iPhone ingrandisce la pagina). Niente informazioni date solo con il colore.
+- Le misure delle scritte sono in `rem`: così «Grandezza delle scritte» vale per tutta l'app.
+- Un solo pulsante giallo (`.pri`) per zona: è l'azione più probabile.
+
 ## Limiti dell'iPhone (da tenere a mente)
 - Salvare un file: sul telefono `navigator.share({files})` («Salva su File»); sul PC `<a download>`;
   nell'app installata se la condivisione non va → copia negli appunti → testo selezionabile.
@@ -147,7 +168,9 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    (`navigator.serviceWorker.getRegistrations()` → `unregister()`, `caches.keys()` → `caches.delete()`).
 3. Prova a **375 × 812** e a **1280 × 800**, con dati di prova che poi cancelli (alla fine: `indexedDB.deleteDatabase('canto-db')`
    e le chiavi `ct-*` del localStorage di localhost). Nessun errore nella console.
-4. `http://localhost:8765/test.html`: devono passare tutte le prove («Tutte le N prove passate»).
+4. Controllo automatico di contrasti, etichette, grandezza dei pulsanti e sbordi su 22 schermate: `.claude/seed.js` (dati inventati) e `.claude/a11y.js`,
+   da eseguire nella console (solo sul disco, fuori da git). `window.LARGO` = larghezza dello schermo; risultato in `window.A11Y`.
+5. `http://localhost:8765/test.html`: devono passare tutte le prove («Tutte le N prove passate»).
    A ogni funzione di calcolo nuova (es. il riconoscimento della nota nella tappa 4) si aggiungono prove con casi veri.
 
 ## Come si pubblica

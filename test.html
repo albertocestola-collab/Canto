@@ -291,6 +291,22 @@ function run(C){
   eq('importo un testo: uguale',C.mergeTesto(tst('x','2026-12-10T10:00:00Z'),tst('x','2026-12-12T10:00:00Z')),'same');
   eq('importo un testo: più recente nel file',C.mergeTesto(tst('x','2026-12-10T10:00:00Z'),tst('y','2026-12-12T10:00:00Z')),'rep');
   eq('importo un testo: più recente qui, resta',C.mergeTesto(tst('x','2026-12-12T10:00:00Z'),tst('y','2026-12-10T10:00:00Z')),'keep');
+
+  /* --- cercare nel repertorio, registrazioni associate --- */
+  const rp=[{title:'Vento di mare',artist:'Prova',cp:'{comment: Strofa}\n[Am]Conto le [F]barche\nperché è sera'},{title:'Barche',artist:'Altro',cp:'niente'},{title:'Sale',artist:'Prova Città',cp:'[C]Sole'}];
+  const fs=q=>C.findSongs(rp,q).map(x=>[x.s.title,x.riga]);
+  eq('cerca: vuoto, tutti nell\'ordine dato',fs('  ').map(x=>x[0]),['Vento di mare','Barche','Sale']);
+  eq('cerca: prima il titolo, poi le parole del testo con la riga',fs('barche'),[['Barche',''],['Vento di mare','Conto le barche']]);
+  eq('cerca: parole spezzate da un accordo',fs('le barche'),[['Vento di mare','Conto le barche']]);
+  eq('cerca: senza accenti né maiuscole',[fs('CITTA').length,fs('perche e').length],[1,1]);
+  eq('cerca: gli accordi e le etichette non contano',[fs('am').length,fs('strofa').length],[0,0]);
+  eq('cerca: una lettera sola guarda solo titolo e artista',fs('z'),[]);
+  eq('prime righe cantate',C.lyricLines('{comment: X}\n[Am]\nuno\n\n[G]due\ntre',2),['uno','due']);
+  const me=(nome,testo,a)=>({nome,testo,creato:'2026-12-10T10:00:00Z',aggiornato:a});
+  eq('importo una registrazione: nuova',C.mergeMemo(undefined,me('a','','')),'add');
+  eq('importo una registrazione: uguale',C.mergeMemo(me('a','t1',''),me('a','t1','2026-12-12T10:00:00Z')),'same');
+  eq('importo una registrazione: associata dopo sull\'altro dispositivo',C.mergeMemo(me('a','',''),me('a','t1','2026-12-12T10:00:00Z')),'rep');
+  eq('importo una registrazione: cambiata dopo qui, resta',C.mergeMemo(me('a','t2','2026-12-13T10:00:00Z'),me('a','t1','2026-12-12T10:00:00Z')),'keep');
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

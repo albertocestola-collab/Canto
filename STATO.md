@@ -1,6 +1,6 @@
 # Stato di Canto
 
-Aggiornato: 16/12/2026 · versione `canto-v4`
+Aggiornato: 16/12/2026 · versione `canto-v5`
 
 ## Tappe
 - [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta, provata in locale e **pubblicata** il 14/12/2026
@@ -25,6 +25,12 @@ Aggiornato: 16/12/2026 · versione `canto-v4`
       anteprima trasponibile (di fianco sul PC, in una scheda sul telefono), «Registra un'idea» dall'elenco, memo vocali
       (ascolta, rinomina, condividi, elimina), «Sposta nel Repertorio» con i memo, backup con i memo a scelta. 240 prove, anche online. **Pubblicata** il 16/12/2026.
       **In attesa**: la prova di Alberto, soprattutto il microfono e l'ascolto dei memo sull'iPhone.
+
+- [x] **Revisione generale** (16/12/2026, `canto-v5`). Chiesta da Alberto: «una registrazione si possa associare ad un testo o ad un brano (cover)»
+      e «guardati con occhio critico… come se la dovessi vendere». Registrazioni associabili a testi e brani (o libere), registrazione dal brano e dal palco,
+      barra di ascolto in basso, brano con il testo subito visibile e comandi in una riga, ricerca anche nelle parole, ordine dell'elenco,
+      ripresa di un brano lasciato a metà, gesto indietro, grandezza delle scritte, icone, accessibilità, due colonne sul PC. 251 prove.
+      **In attesa**: la prova di Alberto sull'iPhone.
 
 ## Richieste di Alberto in attesa
 - (nessuna)
