@@ -1,6 +1,6 @@
 # Stato di Canto
 
-Aggiornato: 17/12/2026 · versione `canto-v6`
+Aggiornato: 17/12/2026 · versione `canto-v7`
 
 ## Tappe
 - [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta, provata in locale e **pubblicata** il 14/12/2026
@@ -34,6 +34,7 @@ Aggiornato: 17/12/2026 · versione `canto-v6`
 
 - [x] **Importare dai siti di accordi** (17/12/2026, `canto-v6`). Alberto copia i brani da siti di accordi: incolla e passa da solo al controllo,
       «Salva e incolla il prossimo», pulizia del testo copiato, capotasto del sito, avviso dei doppioni, guida nell'app, codice da F12. 272 prove.
+      `canto-v7`: salta l'intestazione di Ultimate Guitar, provato con un brano vero mandato da Alberto (non salvato da nessuna parte). 279 prove.
       **In attesa**: la prova di Alberto con i siti che usa davvero.
 
 ## Richieste di Alberto in attesa

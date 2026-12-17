@@ -508,8 +508,8 @@ const CantoCore=(()=>{
   const expandTabs=(s,tab)=>{tab=tab||8;let out='';for(const ch of String(s)){if(ch==='\t'){out+=' '.repeat(tab-(out.length%tab))}else out+=ch}return out};
   const cleanText=s=>String(s).replace(/\[/g,'(').replace(/\]/g,')').replace(/\{/g,'(').replace(/\}/g,')');
 
-  const SEC=/^(ritornello|rit|chorus|refrain|coro|pre-?chorus|pre-?ritornello|pre-?rit|strofa|strofe|verse|bridge|ponte|special|intro|outro|finale|coda|interludio|interlude|solo|strumentale|instrumental)\.?\s*(\d{0,2})$/i;
-  const SEC_NAME={ritornello:'Ritornello',rit:'Ritornello',chorus:'Ritornello',refrain:'Ritornello',coro:'Ritornello',prechorus:'Pre-ritornello',preritornello:'Pre-ritornello',prerit:'Pre-ritornello',
+  const SEC=/^(ritornello|rit|chorus|refrain|coro|post-?chorus|pre-?chorus|pre-?ritornello|pre-?rit|strofa|strofe|verse|bridge|ponte|special|intro|outro|finale|coda|interludio|interlude|solo|strumentale|instrumental)\.?\s*(\d{0,2})$/i;
+  const SEC_NAME={ritornello:'Ritornello',rit:'Ritornello',chorus:'Ritornello',refrain:'Ritornello',coro:'Ritornello',prechorus:'Pre-ritornello',postchorus:'Dopo il ritornello',preritornello:'Pre-ritornello',prerit:'Pre-ritornello',
     strofa:'Strofa',strofe:'Strofa',verse:'Strofa',bridge:'Ponte',ponte:'Ponte',special:'Special',intro:'Intro',outro:'Finale',finale:'Finale',coda:'Coda',
     interludio:'Interludio',interlude:'Interludio',solo:'Assolo',strumentale:'Strumentale',instrumental:'Strumentale'};
   function sectionOf(t){
@@ -618,7 +618,7 @@ const CantoCore=(()=>{
     if(!t||t.length>80)return null;
     if((m=/^capo(?:tasto)?\s*[:=]?\s*(.*)$/i.exec(t))){
       const v=m[1].trim();let n;
-      if(/^(?:no|no capo|none|nessuno|senza)$/i.test(v))return {k:'capo',v:0};
+      if(!v?/[:=]/.test(t):/^(?:no|no capo|none|nessuno|senza)$/i.test(v))return {k:'capo',v:0};
       if((n=/^(?:al |on |sul )?\s*(\d{1,2})\s*(?:°|º|ª|st|nd|rd|th|o)?\s*(?:tasto|fret)?\.?$/i.exec(v))&&+n[1]<=12)return {k:'capo',v:+n[1]};
       if((n=/^(?:al |sul )?\s*([IVX]{1,4})\s*(?:tasto|fret)?\.?$/.exec(v))&&ROMANI[n[1]])return {k:'capo',v:ROMANI[n[1]]};
       return null;
@@ -643,16 +643,37 @@ const CantoCore=(()=>{
     if((m=/^(?:testo e )?(?:accordi|chords)\s*:?\s+(.+)\s+(?:[-–—]|di|by)\s+(.+)$/i.exec(t)))return {title:m[1],artist:m[2]};
     return null;
   }
+  /* righe che si trovano solo nell'intestazione di un sito: «267,838 views», «Tuning: …», «Transpose» */
+  const MARCHIO=/\d[\d.,]*\s*[km]?\s*(?:views|saves|visualizzazioni|salvataggi)\b|^(?:author|autore|difficulty|difficolt[àa]|tuning|accordatura|strumming|speed)\s*:|^(?:transpose|trasponi|autoscroll)$/i;
+  /* alcuni siti nascondono lettere cirilliche uguali alle nostre: la ricerca non troverebbe la parola */
+  const CIR={а:'a',е:'e',о:'o',р:'p',с:'c',х:'x',у:'y',і:'i',А:'A',В:'B',Е:'E',К:'K',М:'M',Н:'H',О:'O',Р:'P',С:'C',Т:'T',Х:'X'};
+  const latino=s=>/[\u0400-\u04ff]/.test(s)?s.replace(/[A-Za-zÀ-ɏ\u0400-\u04ff]+/g,w=>/[A-Za-z]/.test(w)?w.replace(/[\u0400-\u04ff]/g,c=>CIR[c]||c):w):s;
+  /* link e recinti ``` di chi copia in formato Markdown: resta solo il testo */
+  const senzaLink=s=>s.replace(/!?\[([^\[\]\n]*)\]\((?:https?:\/\/|\/|#)[^()\s]*\)/g,'$1').replace(/^\s*```.*$/gm,'');
+  /* «Tuning: E A D G B EKey: ACapo: 2» tutto attaccato → una riga per dato */
+  const staccaDati=t=>/^\s*(?:author|tuning|difficulty|key|capo|accordatura|tonalit[àa])\s*:/i.test(t)
+    ?t.trim().replace(/(?:Tuning|Key|Capo|Difficulty|Accordatura|Tonalità|Capotasto|Difficoltà)\s*:/g,(m,i)=>i?'\n'+m:m).split('\n'):[t];
   function pasteClean(src){
     const meta={};let tolte=0;
-    let rows=src.replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').split('\n').map((t,i)=>({t,n:i+1}));
+    let rows=latino(src).replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').split('\n').flatMap((t,i)=>staccaDati(t).map(x=>({t:x,n:i+1})));
     const senso=rows.map(r=>{const t=r.t.trim();
       if(!t)return 'vuota';
       if(/^[-=_*~#\s]{3,}$/.test(t)&&!/\d/.test(t))return 'linea';
-      if(isTab(r.t)||isDiagram(r.t)||/^(?:https?:\/\/|www\.)\S+$/i.test(t)||/^[xX×]$/.test(t))return 'via';
+      if(isTab(r.t)||isDiagram(r.t)||/^\[(?:chords|accordi|tabs?|lyrics|testo)\]$/i.test(t)||/^(?:https?:\/\/|www\.)\S+$/i.test(t)||/^[xX×]$/.test(t))return 'via';
       if(metaLine(t))return 'meta';
       const k=classifyLine(r.t).kind;return k==='chords'||k==='section'?'brano':'testo'});
     const primo=senso.indexOf('brano'),ultimo=senso.lastIndexOf('brano'),testa=primo<0?12:primo;
+    /* intestazione di un sito: tengo titolo e artista, il resto prima del brano non serve */
+    if(primo>0&&rows.slice(0,primo).filter(r=>MARCHIO.test(r.t.trim())).length>=2){
+      const righe=[];for(let i=0;i<primo;i++)if(senso[i]==='testo'&&!CONTORNO.has(rows[i].t.trim().toLowerCase()))righe.push(i);
+      let a=righe.findIndex(i=>siteTitle(rows[i].t));if(a<0)a=righe.findIndex(i=>rows[i].t.trim().length<=60&&!MARCHIO.test(rows[i].t.trim()));
+      if(a>=0){
+        const t=rows[righe[a]].t.trim(),m=/^(.+?)\s+[-–—]\s+(.+)$/.exec(t),st=siteTitle(t)||(m?{title:m[1],artist:m[2]}:{title:t,artist:''});
+        const by=righe[a+1]!==undefined&&/^(?:by|di)\s+(.{1,80})$/i.exec(rows[righe[a+1]].t.trim());
+        meta.title=st.title.trim();meta.artist=(st.artist||(by?by[1]:'')).trim();
+        righe.forEach((i,j)=>{senso[i]='via';if(j===a||(by&&j===a+1))tolte--});
+      }
+    }
     rows=rows.filter((r,i)=>{
       const s=senso[i],t=r.t.trim();
       if(s==='linea'){r.t='';return true}
@@ -670,6 +691,12 @@ const CantoCore=(()=>{
       rows=rows.filter((r,i)=>r.t.trim()||(i&&!rows[i-1].t.trim()));
     return {rows,meta,tolte};
   }
+  /* quanta parte degli accordi sta nella scala di una tonalità, da 0 a 1 */
+  function keyFit(cp,key){
+    const k=keyInfo(key),sc=k&&(k.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]);let n=0,ok=0;
+    if(sc)for(const m of String(cp).matchAll(/\[([^\]*][^\]]*)\]/g)){const c=parseChord(m[1]);if(c){n++;if(sc.includes((c.pc-k.pc+12)%12))ok++}}
+    return n?ok/n:0;
+  }
   /* sui siti con «Capo 2» gli accordi scritti sono le forme da suonare: li porto a come suonano davvero */
   function capoToSound(cp,key,capo){
     const acc=accFor(key||guessKey(cp),capo,'auto');
@@ -678,7 +705,7 @@ const CantoCore=(()=>{
   }
   /* testo con gli accordi sulla riga sopra → ChordPro */
   function convertToChordPro(text){
-    const src=String(text||'').replace(/\r\n?/g,'\n');
+    const src=senzaLink(String(text||'').replace(/\r\n?/g,'\n'));
     if(looksChordPro(src))return fromChordPro(src);
     const pul=pasteClean(src),meta=pul.meta,lines=pul.rows.map(r=>r.t),num=pul.rows.map(r=>r.n),cls=lines.map(classifyLine);
     let title=meta.title||'',artist=meta.artist||'',start=0;
@@ -729,6 +756,9 @@ const CantoCore=(()=>{
     const capo=meta.capo||0,g=guessKey(cp);
     /* se il sito scrive la tonalità che si sente e non quella delle forme, tengo quella delle forme */
     const key=meta.key&&!(capo&&g&&semisBetween(g,meta.key)===semisBetween(g,keyName(g,capo,'orig','auto')))?meta.key:g;
+    /* la tonalità del sito non va con questi accordi: tengo quella degli accordi e lo dico */
+    if(meta.key&&key===meta.key&&g&&keyFit(cp,g)-keyFit(cp,key)>.15){const d=(semisBetween(g,key)+12)%12;
+      return {cp,title,artist,key:g,capo,bpm:meta.bpm||0,dub,chordPro:false,chordLines,tolte:pul.tolte,keyLetta:true,keySito:key,capoForse:!capo&&d>0&&d<=7&&keyInfo(g).minor===keyInfo(key).minor?d:0,stretti:coppie>=3&&stretti>=coppie*.8}}
     return {cp,title,artist,key,capo,bpm:meta.bpm||0,dub,chordPro:false,chordLines,tolte:pul.tolte,keyLetta:!!meta.key,stretti:coppie>=3&&stretti>=coppie*.8};
   }
   /* ChordPro → righe pronte da disegnare */
@@ -2282,7 +2312,8 @@ const ACT={
     const bits=[];
     if(r.chordPro)bits.push('Era già in ChordPro.');
     else bits.push(r.chordLines?'Ho trovato '+r.chordLines+' righe di accordi e le ho messe sopra le sillabe.':'Non ho trovato accordi: è solo testo.');
-    if(r.tolte)bits.push('Ho tolto '+plur(r.tolte,'riga','righe')+' che non '+(r.tolte===1?'fa':'fanno')+' parte del brano (pulsanti, diagrammi, intavolatura).');
+    if(r.tolte)bits.push('Ho tolto '+plur(r.tolte,'riga','righe')+' che non '+(r.tolte===1?'fa':'fanno')+' parte del brano (intestazione del sito, pulsanti, diagrammi).');
+    if(r.keySito)bits.push('Il sito dice '+keyShow(r.keySito)+', ma questi accordi sono in '+keyShow(r.key)+': ho messo '+keyShow(r.key)+'.'+(r.capoForse?' Se vuoi suonare sopra il disco, prova a scrivere Capo '+r.capoForse+'.':''));
     if(r.key&&!r.chordPro&&!r.keyLetta)bits.push('La tonalità è stimata dal primo accordo: controllala.');
     d.info=bits.join(' ');
     go();

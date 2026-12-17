@@ -333,6 +333,17 @@ function run(C){
   const cs=C.capoToSound('[G]uno [D/F#]due [*x2]','G',2);
   eq('capo del sito: da forme a suono',[cs.key,cs.cp],['A','[A]uno [E/G#]due [*x2]']);
   eq('capo del sito: le forme mostrate tornano quelle del sito',['A','E/G#'].map(c=>shape2(c,'A',2)),['G','D/F#']);
+  /* --- intestazione come quella di Ultimate Guitar (contenuto inventato) --- */
+  const corpo='[Chords]\nD/F#: 2x0232\n \nNote: aggiunta una coda\n \n* = una volta sola\n \n[Intro]\nG\n \n[Verse 1]\nG\nConto le barche\nD/F#        Cmaj7\n  Oh, ferme nel porto\n \n[Post-Chorus]\nEm      D\nlа sera\n----------\n| Cmaj7 | G*';
+  const ug='Vento di mare Chords \nby Gli Inventati\n267,838 views26,449 saves12 comments\nAuthor: qualcuno [pro] 5,057Difficulty: Intermediate\nAccordi del brano extra del disco. Link: https://esempio.test/x.\nSpeed: 0.2\nTranspose\nTuning: E A D G B EKey: ACapo: \n\n'+corpo;
+  const u1=P(ug),u2=P(ug.replace('Vento di mare','[Vento di mare](https://esempio.test/a_1)').replace('by Gli Inventati','by [Gli Inventati](https://esempio.test/b)').replace('12 comments','[12 comments](https://esempio.test/c#d)').replace('E A D G B E','[E A D G B E](https://esempio.test/t)').replace('[Chords]','```\n[Chords]')+'\n```');
+  eq('Ultimate Guitar: titolo e artista su due righe',[u1.title,u1.artist],['Vento di mare','Gli Inventati']);
+  eq('Ultimate Guitar: il brano comincia dall\'intro',u1.cp,'{comment: Intro}\n[G]\n\n{comment: Strofa 1}\n[G]Conto le barche\n[D/F#]  Oh, ferme [Cmaj7]nel porto\n\n{comment: Dopo il ritornello}\n[Em]la sera [D]\n\n| [Cmaj7]      | [G]');
+  eq('Ultimate Guitar: uguale se copiato con i link',[u2.title,u2.artist,u2.cp===u1.cp],['Vento di mare','Gli Inventati',true]);
+  eq('tonalità del sito che non va con gli accordi: tengo gli accordi e propongo il capo',[u1.key,u1.keySito,u1.capoForse,u1.capo],['G','A',2,0]);
+  eq('dati attaccati sulla stessa riga',(r=>[r.key,r.capo])(P('Tuning: E A D G B EKey: CCapo: 3\n\nC     G\nuna riga\nF    C\naltra riga')),['C',3]);
+  eq('una sola riga da sito non basta per togliere il testo',P('Tuning: E A D G B E\nqui comincio senza chitarra, piano\nancora io\nC\nuno').cp,'qui comincio senza chitarra, piano\nancora io\n[C]uno');
+  eq('un link nel testo resta come parole',P('C\nciao [amico](https://esempio.test)').cp,'[C]ciao amico');
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

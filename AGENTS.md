@@ -124,6 +124,10 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
      in più; leggono «Capo: 2», «Key: Am», «120 bpm», «Titolo chords by Artista». Le parole dei pulsanti si tolgono solo prima e dopo il brano.
      I numeri delle righe dubbie sono quelli del testo incollato. L'app dice quante righe ha tolto (`tolte`) e se gli accordi sono arrivati
      senza spazi (`stretti`). Se si incolla il codice della pagina (F12), `daCodice()` ne prende il `<pre>` con `DOMParser`, che non esegue niente.
+     Intestazione di un sito (almeno 2 righe riconosciute da `MARCHIO`, come «267,838 views» o «Tuning: …»): restano solo titolo e artista,
+     tutto il resto prima della prima sezione o dei primi accordi si toglie. Capisce anche il testo copiato con i link Markdown e le lettere
+     cirilliche nascoste. Se la tonalità del sito non va con gli accordi (`keyFit`) vince quella degli accordi, e l'app propone il capo (`capoForse`).
+     Non usare espressioni regolari con lookbehind (`(?<=`): sugli iPhone prima di iOS 16.4 bloccano tutta l'app.
    - `capoToSound`: sui siti «Capo 2» vuol dire che gli accordi scritti sono le **forme**. La bozza (`forme:true`) li mostra così;
      al salvataggio diventano gli accordi che si sentono, come vuole il formato dei dati. Non vale per i file ChordPro, dove restano come sono.
    - `parseChordPro`, `wordsOf`: righe pronte da disegnare; ogni parola è un blocco che non va a capo,
