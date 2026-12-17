@@ -234,7 +234,10 @@ textarea.code{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
 .prevbox{background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:14px 16px;max-height:70vh;overflow:auto}
 .prevbox .song{font-size:1.0625rem;padding-bottom:4px}
 .savebar{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));z-index:8;background:var(--bg);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap}
-.savebar .btn.pri{flex:1}
+.savebar .btn{flex:1 1 auto}
+.fatti{display:flex;gap:8px;align-items:center;font-weight:700;margin:0 0 12px}.fatti .ic{color:var(--accent);flex:none}
+.guida{margin-top:14px}.guida h3{margin:14px 0 4px}.guida ol{margin:0;padding-left:1.4em}.guida li{margin:6px 0}
+#capo-hint:empty{display:none}
 
 /* foglio */
 #backdrop{position:fixed;inset:0;background:var(--backdrop);z-index:80}
@@ -511,7 +514,11 @@ const CantoCore=(()=>{
     interludio:'Interludio',interlude:'Interludio',solo:'Assolo',strumentale:'Strumentale',instrumental:'Strumentale'};
   function sectionOf(t){
     const s=String(t).trim().replace(/^[[(]\s*/,'').replace(/\s*[\])]$/,'').replace(/\s*:$/,'').trim();
-    const m=SEC.exec(s);if(!m)return null;
+    const m=SEC.exec(s);
+    if(!m){ /* «[Strofa finale]»: una riga tutta tra parentesi quadre è un'etichetta, se non è un accordo */
+      const q=/^\s*\[([^\[\]]{3,40})\]\s*$/.exec(t);
+      return q&&/[a-zà-ù]{3}/i.test(q[1])&&!parseChord(q[1].trim())?{kind:'section',chorus:false,label:q[1].replace(/[{}]/g,'').trim()}:null;
+    }
     const w=m[1].toLowerCase().replace('-','');
     return {kind:'section',chorus:/^(ritornello|rit|chorus|refrain|coro)$/.test(w),label:SEC_NAME[w]+(m[2]?' '+m[2]:'')};
   }
@@ -593,19 +600,103 @@ const CantoCore=(()=>{
     return {cp,title:meta.title||'',artist:meta.artist||'',key:meta.key||guessKey(cp),capo:parseInt(meta.capo,10)||0,
       bpm:parseInt(meta.tempo,10)||0,dub:[],chordPro:true,chordLines:0};
   }
+  /* ---- testo copiato da un sito di accordi: via il contorno, e leggo i dati scritti come «Capo: 2» ---- */
+  const CONTORNO=new Set(('x|×|share|print|stampa|condividi|salva|save|favorite|favorites|preferiti|add to favorites|aggiungi ai preferiti|report bad tab|segnala errore|segnala un errore|'+
+    'autoscroll|scorrimento automatico|transpose|trasponi|font size|chords|accordi|tab|tabs|testo|lyrics|testo e accordi|download pdf|scarica pdf|simplify|semplifica|guitar|chitarra|ukulele|pianoforte|'+
+    'advertisement|annuncio|pubblicità|loading|login|accedi|registrati|sign up|+1|-1|0').split('|'));
+  const ROMANI={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+  const SCARTA=/^(?:tuning|accordatura|difficulty|difficolt[àa]|author|autore|autori|album|anno|year|tabbed by|transcribed by|trascrizione|strumming|views|visualizzazioni|rating|voto|last update|last edit|genere|genre)\s*[:=]/i;
+  const isTab=l=>/^\s*[eEBGDAb]?\s*[-\dhpbrsxX~\/\\().|:\s]+$/.test(l)&&/-{3}/.test(l)&&/[|\d]/.test(l);
+  /* diagrammi: «Am x02210», anche più di uno sulla riga */
+  function isDiagram(l){
+    const t=l.trim().split(/[\s:=]+/).filter(Boolean);
+    return t.length>=2&&t.length%2===0&&t.every((x,i)=>i%2?/^[xX\d](?:-?[xX\d]){5}$/.test(x):!!parseChord(x));
+  }
+  /* «Capo: 2», «Key: Am», «120 bpm»… → {k,v}; null se è una riga qualsiasi */
+  function metaLine(l){
+    const t=l.trim().replace(/^[[(]\s*/,'').replace(/\s*[\])]$/,'');let m;
+    if(!t||t.length>80)return null;
+    if((m=/^capo(?:tasto)?\s*[:=]?\s*(.*)$/i.exec(t))){
+      const v=m[1].trim();let n;
+      if(/^(?:no|no capo|none|nessuno|senza)$/i.test(v))return {k:'capo',v:0};
+      if((n=/^(?:al |on |sul )?\s*(\d{1,2})\s*(?:°|º|ª|st|nd|rd|th|o)?\s*(?:tasto|fret)?\.?$/i.exec(v))&&+n[1]<=12)return {k:'capo',v:+n[1]};
+      if((n=/^(?:al |sul )?\s*([IVX]{1,4})\s*(?:tasto|fret)?\.?$/.exec(v))&&ROMANI[n[1]])return {k:'capo',v:ROMANI[n[1]]};
+      return null;
+    }
+    if((m=/^(?:key|tonalit[àa]|tonality|chiave)\s*[:=]\s*(\S+)\s*(min|maj|magg)?[a-z]*\.?$/i.exec(t))){
+      const c=parseChord(m[1]);return c?{k:'key',v:nameOf(c.pc,c.acc||'#',c.nt)+(isMinor(c)||/^min/i.test(m[2]||'')?'m':'')}:null;
+    }
+    if((m=/^(?:bpm|tempo)\s*[:=]?\s*(\d{2,3})\s*(?:bpm)?$/i.exec(t))||(m=/^(\d{2,3})\s*bpm$/i.exec(t)))return {k:'bpm',v:+m[1]};
+    if((m=/^(?:title|titolo|song|canzone)\s*[:=]\s*(.+)$/i.exec(t)))return {k:'title',v:m[1].trim()};
+    if((m=/^(?:artist|artista|band|interprete|cantante)\s*[:=]\s*(.+)$/i.exec(t)))return {k:'artist',v:m[1].trim()};
+    if(SCARTA.test(t))return {k:'',v:''};
+    return null;
+  }
+  /* «Titolo chords by Artista», «Accordi Titolo di Artista» → {title,artist} */
+  function siteTitle(l){
+    const t=l.trim();let m;
+    if(t.length>120)return null;
+    if((m=/^(.+?)\s+(?:chords|tabs?|accordi|testo e accordi|chords & lyrics)(?:\s*\(?ver(?:sion)?\.?\s*\d+\)?)?(?:\s+(?:by|di)\s+(.+))?$/i.exec(t))){
+      const p=/^(.+?)\s+[-–—]\s+(.+)$/.exec(m[1]);
+      return m[2]||!p?{title:m[1],artist:m[2]||''}:{title:p[1],artist:p[2]};
+    }
+    if((m=/^(?:testo e )?(?:accordi|chords)\s*:?\s+(.+)\s+(?:[-–—]|di|by)\s+(.+)$/i.exec(t)))return {title:m[1],artist:m[2]};
+    return null;
+  }
+  function pasteClean(src){
+    const meta={};let tolte=0;
+    let rows=src.replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').split('\n').map((t,i)=>({t,n:i+1}));
+    const senso=rows.map(r=>{const t=r.t.trim();
+      if(!t)return 'vuota';
+      if(/^[-=_*~#\s]{3,}$/.test(t)&&!/\d/.test(t))return 'linea';
+      if(isTab(r.t)||isDiagram(r.t)||/^(?:https?:\/\/|www\.)\S+$/i.test(t)||/^[xX×]$/.test(t))return 'via';
+      if(metaLine(t))return 'meta';
+      const k=classifyLine(r.t).kind;return k==='chords'||k==='section'?'brano':'testo'});
+    const primo=senso.indexOf('brano'),ultimo=senso.lastIndexOf('brano'),testa=primo<0?12:primo;
+    rows=rows.filter((r,i)=>{
+      const s=senso[i],t=r.t.trim();
+      if(s==='linea'){r.t='';return true}
+      if(s==='via'){tolte++;return false}
+      if(s==='meta'){const m=metaLine(t);
+        if(i>=testa&&!['capo','key'].includes(m.k)&&!/^(?:tuning|accordatura)/i.test(t))return true;
+        if(m.k&&meta[m.k]===undefined)meta[m.k]=m.v;
+        if(!m.k)tolte++;
+        return false}
+      if((i<testa||(i>ultimo+1&&!/^(?:testo|lyrics|accordi|chords|salva|save|chitarra|guitar|0)$/i.test(t)))&&CONTORNO.has(t.toLowerCase())){tolte++;return false}
+      return true});
+    /* alcuni siti danno una riga vuota tra una riga e l'altra: la tolgo */
+    const piene=rows.filter(r=>r.t.trim()).length;
+    if(piene>=6&&!rows.some((r,i)=>i&&r.t.trim()&&rows[i-1].t.trim()))
+      rows=rows.filter((r,i)=>r.t.trim()||(i&&!rows[i-1].t.trim()));
+    return {rows,meta,tolte};
+  }
+  /* sui siti con «Capo 2» gli accordi scritti sono le forme da suonare: li porto a come suonano davvero */
+  function capoToSound(cp,key,capo){
+    const acc=accFor(key||guessKey(cp),capo,'auto');
+    return {key:key?keyName(key,capo,'orig','auto'):'',
+      cp:String(cp).replace(/\[([^\]*][^\]]*)\]/g,(m,c)=>parseChord(c)?'['+transposeChord(c,capo,{nt:'orig',acc:acc==='keep'?'#':acc})+']':m)};
+  }
   /* testo con gli accordi sulla riga sopra → ChordPro */
   function convertToChordPro(text){
     const src=String(text||'').replace(/\r\n?/g,'\n');
     if(looksChordPro(src))return fromChordPro(src);
-    const lines=src.split('\n'),cls=lines.map(classifyLine);
-    let title='',artist='',start=0;
+    const pul=pasteClean(src),meta=pul.meta,lines=pul.rows.map(r=>r.t),num=pul.rows.map(r=>r.n),cls=lines.map(classifyLine);
+    let title=meta.title||'',artist=meta.artist||'',start=0;
     let i0=0;while(i0<lines.length&&cls[i0].kind==='empty')i0++;
-    if(i0<lines.length&&cls[i0].kind==='text'&&!cls[i0].dubious&&lines[i0].trim().length<=60&&(i0+1>=lines.length||cls[i0+1].kind==='empty')){
+    const k=i=>i>=lines.length?'empty':cls[i].kind,corta=i=>k(i)==='text'&&!cls[i].dubious&&lines[i].trim().length<=60;
+    const st=i0<lines.length&&k(i0)==='text'&&siteTitle(lines[i0]);
+    /* la riga dopo il titolo è l'artista solo se poi cominciano gli accordi o una sezione */
+    const poi=i=>{while(i<lines.length&&k(i)==='empty')i++;return i<lines.length&&k(i)!=='text'};
+    const conArtista=corta(i0+1)&&(k(i0+2)==='empty'||k(i0+2)==='section')&&poi(i0+2);
+    if(!meta.title&&(st||(corta(i0)&&(k(i0+1)==='empty'||k(i0+1)==='section'||conArtista)))){
       const t=lines[i0].trim(),m=/^(.+?)\s+[-–—]\s+(.+)$/.exec(t);
-      if(m){title=m[1].trim();artist=m[2].trim()}else title=t;
+      let a='';
+      if(st){title=st.title.trim();a=st.artist.trim()}else if(m){title=m[1].trim();a=m[2].trim()}else title=t;
       start=i0+1;
+      if(!a&&conArtista){a=lines[i0+1].trim().replace(/^(?:by|di)\s+/i,'');start=i0+2}
+      artist=artist||a;
     }
-    const out=[],dub=[];let inCh=false,chordLines=0;
+    const out=[],dub=[];let inCh=false,chordLines=0,coppie=0,stretti=0;
     const close=()=>{if(inCh){out.push('{end_of_chorus}');inCh=false}};
     for(let i=start;i<lines.length;i++){
       const c=cls[i];
@@ -621,20 +712,24 @@ const CantoCore=(()=>{
       }
       if(c.kind==='chords'){
         chordLines++;
-        if(c.dubious)dub.push({n:i+1,msg:c.reason});
+        if(c.dubious)dub.push({n:num[i],msg:c.reason});
         const nx=cls[i+1];
         if(nx&&nx.kind==='text'){
-          if(nx.dubious)dub.push({n:i+2,msg:nx.reason});
+          if(nx.dubious)dub.push({n:num[i+1],msg:nx.reason});
+          if(c.chords.length>1){coppie++;if(/^\S+(?: \S+)+\s*$/.test(lines[i])&&lines[i+1].trim().length>lines[i].trim().length*1.6)stretti++}
           out.push(mergeChordLine(c,lines[i+1]));i++;
         }else out.push(mergeChordLine(c,''));
         continue;
       }
-      if(c.dubious)dub.push({n:i+1,msg:c.reason});
+      if(c.dubious)dub.push({n:num[i],msg:c.reason});
       out.push(cleanText(expandTabs(lines[i])).replace(/\s+$/,''));
     }
     close();
     const cp=tidy(out);
-    return {cp,title,artist,key:guessKey(cp),capo:0,bpm:0,dub,chordPro:false,chordLines};
+    const capo=meta.capo||0,g=guessKey(cp);
+    /* se il sito scrive la tonalità che si sente e non quella delle forme, tengo quella delle forme */
+    const key=meta.key&&!(capo&&g&&semisBetween(g,meta.key)===semisBetween(g,keyName(g,capo,'orig','auto')))?meta.key:g;
+    return {cp,title,artist,key,capo,bpm:meta.bpm||0,dub,chordPro:false,chordLines,tolte:pul.tolte,keyLetta:!!meta.key,stretti:coppie>=3&&stretti>=coppie*.8};
   }
   /* ChordPro → righe pronte da disegnare */
   function parseChordPro(cp){
@@ -845,7 +940,7 @@ const CantoCore=(()=>{
   return {plain,lyricLines,findSongs,mergeMemo,keyChords,chordsIn,notationOf,chordInsert,sectionInsert,firstLyric,pickMime,baseMime,audioExt,okMime,bytesToB64,b64ToBytes,mergeTesto,
     midiFreq,noteLabel,ESERCIZI,ROUTINE,exSpan,voiceRoots,exEvents,routineSec,routineProgress,dayKey,weekStats,
     parseChord,isMinor,formatChord,transposeChord,prefersFlats,keyInfo,accFor,keyLabel,expandTabs,semisBetween,keyName,songToChordPro,
-    sectionOf,classifyLine,mergeChordLine,convertToChordPro,parseChordPro,wordsOf,guessKey,nameOf};
+    sectionOf,classifyLine,mergeChordLine,convertToChordPro,metaLine,capoToSound,parseChordPro,wordsOf,guessKey,nameOf};
 })();
 window.CantoCore=CantoCore;
 
@@ -1208,27 +1303,58 @@ let bzT=0;
 function bozzaSalva(){clearTimeout(bzT);const d=S.draft;if(d&&d.toccata)lsSet('ct-bozza',JSON.stringify(d))}
 function bozzaVia(){clearTimeout(bzT);S.draft=null;S.bozza=null;try{localStorage.removeItem('ct-bozza')}catch(e){}}
 function bozzaLeggi(){try{const d=JSON.parse(lsGet('ct-bozza','null'));if(d&&typeof d==='object'&&(d.step==='paste'||d.step==='review')){
-  ['raw','title','artist','key','note','tags','cp','capo','bpm'].forEach(k=>{d[k]=str(d[k],200000)});d.dub=[];d.info='';d.toccata=true;S.bozza=d}}catch(e){}}
+  ['raw','title','artist','key','note','tags','cp','capo','bpm'].forEach(k=>{d[k]=str(d[k],200000)});d.dub=[];d.info='';d.serie=Array.isArray(d.serie)?d.serie.map(x=>str(x,200)):[];d.toccata=true;S.bozza=d}}catch(e){}}
+/* codice della pagina copiato con F12: ne prendo solo il testo. DOMParser non esegue e non carica niente */
+function daCodice(t){
+  if(!/<(?:pre|div|span|p|br|section|article|code|table)\b[^>]*>/i.test(t))return t;
+  const doc=new DOMParser().parseFromString(t,'text/html');
+  doc.querySelectorAll('script,style,noscript,svg,button,template').forEach(e=>e.remove());
+  const leggi=r=>{
+    r.querySelectorAll('br').forEach(e=>e.replaceWith('\n'));
+    r.querySelectorAll('div,p,li,tr,h1,h2,h3,section,article').forEach(e=>{if(!/\n\s*$/.test(e.textContent))e.append('\n')});
+    return r.textContent;
+  };
+  /* il testo con gli accordi di solito sta in <pre>, che tiene gli spazi: prendo il più lungo */
+  const pre=[...doc.querySelectorAll('pre')].sort((a,b)=>b.textContent.length-a.textContent.length)[0];
+  const h=pre&&doc.querySelector('h1');
+  return (h?h.textContent.trim()+'\n\n':'')+leggi(pre||doc.body);
+}
+function doppioneHTML(){
+  const d=S.draft;if(!d||d.id||!d.title.trim())return '';
+  const x=S.brani.find(b=>norm(b.title).trim()===norm(d.title).trim()&&(!b.artist||!d.artist.trim()||norm(b.artist).trim()===norm(d.artist).trim()));
+  return x?'<div class="note">Hai già «'+esc(x.title)+'» nel Repertorio. Se salvi, ne avrai due.</div>':'';
+}
+/* sui siti con il capotasto gli accordi scritti sono quelli da suonare: qui si vedono così, e si spostano quando salvi */
+function capoHintHTML(){
+  const d=S.draft,c=parseInt(d&&d.capo,10)||0,k=d&&(CantoCore.keyInfo(d.key)?d.key:CantoCore.guessKey(d.cp));
+  return d&&d.forme&&c>0&&c<=12?'Capotasto '+c+': questi sono gli accordi da suonare, come sul sito.'+(k?' Il brano si sente in '+esc(keyShow(CantoCore.keyName(k,c,'orig','auto')))+'.':''):'';
+}
+const guidaHTML=()=>'<details class="guida"><summary>'+ic('next')+'Come copiare da un sito di accordi</summary>'+
+  '<h3>Dal PC, il modo migliore</h3><ol><li>Apri il brano sul sito. Se c\'è la versione per la stampa, usa quella.</li><li>Trascina il mouse dal titolo all\'ultima riga e premi <b>Ctrl+C</b>.</li><li>Torna qui e premi <b>Ctrl+V</b>.</li></ol>'+
+  '<h3>Dall\'iPhone</h3><ol><li>Tieni premuto su una parola, poi trascina i pallini dall\'inizio alla fine.</li><li>Tocca <b>Copia</b>, torna qui, tieni premuto nel riquadro e tocca <b>Incolla</b>.</li></ol>'+
+  '<h3>Se il sito non lascia selezionare (PC)</h3><ol><li>Tasto destro sulle parole, poi <b>Ispeziona</b>.</li><li>Nel pannello cerca, risalendo, la riga che comincia con <b>&lt;pre</b>.</li><li>Tasto destro su quella riga, <b>Copia</b>, <b>Copia elemento</b>. Incolla qui: il codice lo tolgo io.</li></ol></details>';
 function editHTML(){
   const d=S.draft;
   if(d.step==='paste'){
-    return '<div class="topbar">'+backBtn('cancel-draft','Repertorio')+'</div><div class="head"><h1 data-h>Aggiungi un brano</h1></div>'+
-      '<p class="muted">Incolla il testo con gli accordi sopra le parole, come si trova di solito, oppure in ChordPro. Resta solo su questo dispositivo.</p>'+
+    return '<div class="topbar">'+backBtn('cancel-draft','Repertorio')+'</div><div class="head"><h1 data-h>'+(d.serie&&d.serie.length?'Incolla il prossimo':'Aggiungi un brano')+'</h1></div>'+
+      (d.serie&&d.serie.length?'<p class="fatti">'+ic('check')+'<span>'+(d.serie.length===1?'Aggiunto ':plur(d.serie.length,'brano','brani')+' aggiunti: ')+esc(d.serie.slice(-4).map(t=>'«'+t+'»').join(', '))+(d.serie.length>4?'…':'')+'</span></p>'
+        :'<p class="muted">Incolla il testo con gli accordi sopra le parole, così come lo copi dal sito. Resta solo su questo dispositivo.</p>')+
       '<textarea class="code" id="raw" data-f="raw" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Testo con gli accordi" placeholder="Am          Dm&#10;Le parole della canzone…">'+esc(d.raw)+'</textarea>'+
       '<div class="savebar"><button class="btn pri big" data-act="draft-next">Avanti: controlla</button></div>'+
-      '<button class="btn" data-act="pick-cho">'+ic('page')+'Oppure apri un file (.cho, .txt)</button>';
+      '<button class="btn" data-act="pick-cho">'+ic('page')+'Oppure apri un file (.cho, .txt)</button>'+guidaHTML();
   }
   const isNew=!d.id;
   const dub=d.dub&&d.dub.length?'<div class="note"><b>Da controllare:</b><br>'+d.dub.slice(0,12).map(x=>'riga '+x.n+': '+esc(x.msg)).join('<br>')+
     (d.dub.length>12?'<br>…e altre '+(d.dub.length-12):'')+'<br><small>Puoi correggere a mano qui sotto: l\'anteprima si aggiorna.</small></div>':'';
   return '<div class="topbar">'+backBtn('cancel-draft',isNew?'Repertorio':'Annulla')+'</div>'+
     '<div class="head"><h1 data-h>'+(isNew?'Controlla e salva':'Modifica il brano')+'</h1></div>'+
-    (isNew&&d.info?'<p class="muted">'+esc(d.info)+'</p>':'')+dub+
+    (isNew&&d.info?'<p class="muted">'+esc(d.info)+'</p>':'')+(isNew&&d.raw?'<button class="btn link" data-act="draft-back">'+ic('back')+'Torna al testo incollato</button>':'')+
+    (isNew&&d.stretti?'<div class="note"><b>Gli accordi sono arrivati tutti a sinistra.</b><br>Il sito non ha copiato gli spazi, quindi non so su quali parole vanno. Prova dalla versione per la stampa, oppure spostali a mano qui sotto.</div>':'')+dub+'<div id="dup" role="status">'+doppioneHTML()+'</div>'+
     '<div class="grid2"><label class="field"><span>Titolo</span><input type="text" data-f="title" value="'+esc(d.title)+'" maxlength="200"></label>'+
     '<label class="field"><span>Artista</span><input type="text" data-f="artist" value="'+esc(d.artist)+'" maxlength="200"></label></div>'+
     '<div class="grid4"><label class="field"><span>Tonalità</span><input type="text" data-f="key" value="'+esc(d.key)+'" maxlength="12" autocapitalize="off" placeholder="es. Sol"></label>'+
     '<label class="field"><span>Capo</span><input type="number" inputmode="numeric" data-f="capo" value="'+esc(+d.capo||'')+'" min="0" max="12"></label>'+
-    '<label class="field"><span>Battiti/min</span><input type="number" inputmode="numeric" data-f="bpm" value="'+esc(+d.bpm||'')+'" min="0" max="400"></label></div>'+
+    '<label class="field"><span>Battiti/min</span><input type="number" inputmode="numeric" data-f="bpm" value="'+esc(+d.bpm||'')+'" min="0" max="400"></label></div><p class="muted" id="capo-hint">'+capoHintHTML()+'</p>'+
     '<div class="edit2"><label class="field"><span>Testo (accordi tra parentesi quadre)</span>'+
     '<textarea class="code" data-f="cp" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off">'+esc(d.cp)+'</textarea></label>'+
     '<div class="field"><span>Anteprima</span><div class="prevbox" tabindex="0" role="region" aria-label="Anteprima"><div class="song" id="prev"></div></div></div></div>'+
@@ -1236,7 +1362,7 @@ function editHTML(){
     '<label class="field"><span>Tag, separati da virgola</span><input type="text" id="tags-in" data-f="tags" value="'+esc(d.tags||'')+'" maxlength="400" placeholder="es. da studiare, pronta"></label>'+
     '<div class="tags" id="tag-sugg">'+tagSuggHTML()+'</div>'+
     '<div class="savebar"><button class="btn pri" data-act="save-draft" style="min-height:54px">Salva</button>'+
-    (isNew&&d.raw?'<button class="btn" data-act="draft-back">Testo incollato</button>':'')+'</div>';
+    (isNew?'<button class="btn" data-act="save-draft" data-next="1" style="min-height:54px">Salva e incolla il prossimo</button>':'')+'</div>';
 }
 const draftTags=()=>String((S.draft&&S.draft.tags)||'').split(',').map(t=>t.trim()).filter(Boolean);
 function tagSuggHTML(){
@@ -2121,6 +2247,8 @@ function goList(){S.view={name:'list'};go()}
 /* se c'è un brano lasciato a metà, prima di scriverne un altro lo chiedo */
 function conBozza(fn){if(!S.bozza){fn();return}S.dopo=fn;
   openSheet('<h2>Hai un brano a metà</h2><p>«'+esc(S.bozza.title||S.bozza.raw.trim().split('\n')[0].slice(0,50)||'Senza titolo')+'» non è ancora salvato.</p><div class="acts"><button class="btn pri" data-act="bozza-ok">Riprendi quello</button><button class="btn danger" data-act="bozza-dopo">Buttalo</button></div>')}
+/* serie = titoli già salvati uno dopo l'altro con «Salva e incolla il prossimo» */
+function nuovaBozza(serie){S.draft={step:'paste',raw:'',title:'',artist:'',key:'',capo:0,bpm:0,note:'',tags:S.tag||'',cp:'',dub:[],serie};S.view={name:'edit'};go();const r=$('#raw');if(r)r.focus({preventScroll:true})}
 const ACT={
   tab:async b=>{
     const to=b.dataset.tab,same=to===S.tab;
@@ -2146,16 +2274,16 @@ const ACT={
   nt:async()=>{const order=['orig','it','en'];await setImp('notazione',order[(order.indexOf(ntPref())+1)%3]);render()},
   acc:b=>{S.acc[S.view.id]=b.dataset.v;render();sheetRefresh()},
   sz:b=>{const n=Math.max(13,Math.min(34,(parseInt(lsGet('ct-dim','19'),10)||19)+2*parseInt(b.dataset.d,10)));lsSet('ct-dim',String(n));applySize();sheetRefresh()},
-  'paste-new':()=>conBozza(()=>{S.draft={step:'paste',raw:'',title:'',artist:'',key:'',capo:0,bpm:0,note:'',tags:S.tag||'',cp:'',dub:[]};S.view={name:'edit'};go();const r=$('#raw');if(r)r.focus({preventScroll:true})}),
+  'paste-new':()=>conBozza(()=>{nuovaBozza([])}),
   'draft-next':()=>{
     const d=S.draft;if(!d.raw.trim()){toast('Incolla prima il testo del brano');return}
-    const r=CantoCore.convertToChordPro(d.raw);
-    Object.assign(d,{step:'review',cp:r.cp,dub:r.dub,title:r.title||d.title,artist:r.artist||d.artist,key:r.key,capo:r.capo||0,bpm:r.bpm||0});
+    const r=CantoCore.convertToChordPro(daCodice(d.raw));
+    Object.assign(d,{forme:!r.chordPro,stretti:!!r.stretti,step:'review',cp:r.cp,dub:r.dub,title:r.title||d.title,artist:r.artist||d.artist,key:r.key,capo:r.capo||0,bpm:r.bpm||0});
     const bits=[];
     if(r.chordPro)bits.push('Era già in ChordPro.');
     else bits.push(r.chordLines?'Ho trovato '+r.chordLines+' righe di accordi e le ho messe sopra le sillabe.':'Non ho trovato accordi: è solo testo.');
-    if(r.title&&!r.chordPro)bits.push('Il titolo l\'ho preso dalla prima riga.');
-    if(r.key&&!r.chordPro)bits.push('La tonalità è stimata dal primo accordo: controllala.');
+    if(r.tolte)bits.push('Ho tolto '+plur(r.tolte,'riga','righe')+' che non '+(r.tolte===1?'fa':'fanno')+' parte del brano (pulsanti, diagrammi, intavolatura).');
+    if(r.key&&!r.chordPro&&!r.keyLetta)bits.push('La tonalità è stimata dal primo accordo: controllala.');
     d.info=bits.join(' ');
     go();
   },
@@ -2168,11 +2296,15 @@ const ACT={
     if(!d.title.trim()){toast('Scrivi il titolo');const t=document.querySelector('[data-f=title]');if(t)t.focus();return}
     if(!d.cp.trim()){toast('Il testo è vuoto');return}
     const old=d.id?songById(d.id):null;
-    const s=normSong(Object.assign({},old||{},{id:d.id,title:d.title,artist:d.artist,key:d.key,capo:d.capo,bpm:d.bpm,note:d.note,cp:d.cp,tags:draftTags(),
+    const capo=parseInt(d.capo,10)||0,suono=!old&&d.forme&&capo>0&&capo<=12?CantoCore.capoToSound(d.cp,d.key.trim()||CantoCore.guessKey(d.cp),capo):{cp:d.cp,key:d.key};
+    const s=normSong(Object.assign({},old||{},{id:d.id,title:d.title,artist:d.artist,key:suono.key,capo:d.capo,bpm:d.bpm,note:d.note,cp:suono.cp,tags:draftTags(),
       created:old?old.created:'',updated:new Date().toISOString()}),old);
     b.disabled=true;
     try{await dbPut('brani',s)}catch(e){b.disabled=false;toast('Non sono riuscito a salvare: '+(e&&e.message||e));return}
-    S.brani=S.brani.filter(x=>x.id!==s.id).concat(s);bozzaVia();segna(s.id);S.view={name:'song',id:s.id};toast('Salvato');go();
+    S.brani=S.brani.filter(x=>x.id!==s.id).concat(s);
+    const serie=(d.serie||[]).concat(s.title);bozzaVia();
+    if(b.dataset.next){nuovaBozza(serie);toast('Salvato «'+s.title+'»');return}
+    segna(s.id);S.view={name:'song',id:s.id};toast('Salvato');go();
   },
   'del-song':b=>{const s=songById(b.dataset.id);if(!s)return;
     openSheet('<h2>Eliminare «'+esc(s.title)+'»?</h2><p>Non si può annullare. Se è in un backup, puoi reimportarlo.</p>'+delRec(s.id)+'<div class="acts"><button class="btn danger" data-act="del-yes" data-id="'+esc(s.id)+'">Elimina</button><button class="btn pri" data-act="close-sheet">Tienilo</button></div>')},
@@ -2371,6 +2503,13 @@ document.addEventListener('input',e=>{
   const f=el.dataset.f;if(!f||!S.draft)return;
   S.draft[f]=el.value;S.draft.toccata=true;clearTimeout(bzT);bzT=setTimeout(bozzaSalva,500);
   if(f==='cp'){clearTimeout(prevT);prevT=setTimeout(updatePreview,150)}
+  if(f==='title'||f==='artist'){const x=$('#dup'),h=doppioneHTML();if(x&&x.innerHTML!==h)x.innerHTML=h}
+  if(f==='capo'||f==='key'){const x=$('#capo-hint');if(x)x.innerHTML=capoHintHTML()}
+});
+/* incollato un brano intero nel riquadro vuoto: passo subito al controllo, un tocco in meno */
+document.addEventListener('paste',e=>{
+  const r=e.target;if(r.id!=='raw'||r.value.trim())return;
+  setTimeout(()=>{if(S.draft&&S.draft.step==='paste'&&$('#raw')===r&&CantoCore.convertToChordPro(daCodice(r.value)).cp.split('\n').length>=3){S.draft.raw=r.value;S.draft.toccata=true;ACT['draft-next']()}},0);
 });
 document.addEventListener('keydown',e=>{
   if(!$('#sheet').hidden){

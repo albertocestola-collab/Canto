@@ -120,6 +120,12 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
      tab = 8 spazi. Riga dubbia se è a metà tra accordi e testo; le righe dubbie si mostrano con il numero prima di salvare.
      `x2`, `|`, `Intro:`, `N.C.` sono permessi nelle righe di accordi (`[*x2]` = annotazione, non si traspone).
      Sezioni (`Ritornello:`, `[Chorus]`, `Strofa 2`, `Rit.` da solo = `{chorus}`).
+   - `pasteClean`, `metaLine`, `siteTitle`: testo copiato dai siti di accordi. Tolgono pulsanti, diagrammi, intavolatura, indirizzi e righe vuote
+     in più; leggono «Capo: 2», «Key: Am», «120 bpm», «Titolo chords by Artista». Le parole dei pulsanti si tolgono solo prima e dopo il brano.
+     I numeri delle righe dubbie sono quelli del testo incollato. L'app dice quante righe ha tolto (`tolte`) e se gli accordi sono arrivati
+     senza spazi (`stretti`). Se si incolla il codice della pagina (F12), `daCodice()` ne prende il `<pre>` con `DOMParser`, che non esegue niente.
+   - `capoToSound`: sui siti «Capo 2» vuol dire che gli accordi scritti sono le **forme**. La bozza (`forme:true`) li mostra così;
+     al salvataggio diventano gli accordi che si sentono, come vuole il formato dei dati. Non vale per i file ChordPro, dove restano come sono.
    - `parseChordPro`, `wordsOf`: righe pronte da disegnare; ogni parola è un blocco che non va a capo,
      così l'accordo non si stacca dalla sua sillaba.
    - `semisBetween` (la strada più corta tra due tonalità, −5…+6), `keyName` (nome della tonalità spostata), `songToChordPro`.
@@ -168,7 +174,7 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    (`navigator.serviceWorker.getRegistrations()` → `unregister()`, `caches.keys()` → `caches.delete()`).
 3. Prova a **375 × 812** e a **1280 × 800**, con dati di prova che poi cancelli (alla fine: `indexedDB.deleteDatabase('canto-db')`
    e le chiavi `ct-*` del localStorage di localhost). Nessun errore nella console.
-4. Controllo automatico di contrasti, etichette, grandezza dei pulsanti e sbordi su 22 schermate: `.claude/seed.js` (dati inventati) e `.claude/a11y.js`,
+4. Prove senza browser: `node .claude/prove.js` (esegue `test.html`; solo sul disco). Controllo automatico di contrasti, etichette, grandezza dei pulsanti e sbordi su 22 schermate: `.claude/seed.js` (dati inventati) e `.claude/a11y.js`,
    da eseguire nella console (solo sul disco, fuori da git). `window.LARGO` = larghezza dello schermo; risultato in `window.A11Y`.
 5. `http://localhost:8765/test.html`: devono passare tutte le prove («Tutte le N prove passate»).
    A ogni funzione di calcolo nuova (es. il riconoscimento della nota nella tappa 4) si aggiungono prove con casi veri.

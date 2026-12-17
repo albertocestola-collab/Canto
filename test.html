@@ -126,6 +126,7 @@ function run(C){
 
   /* --- incolla un brano → ChordPro --- */
   const P=t=>C.convertToChordPro(t);
+  const shape2=(c,key,capo)=>C.transposeChord(c,-capo,{nt:'orig',acc:C.accFor(key,-capo,'auto')});
   eq('accordo alla colonna giusta',P('Am       Dm\nCanto la sera').cp,'[Am]Canto la [Dm]sera');
   eq('accordo dentro la parola',P('   G\nCammino').cp,'Cam[G]mino');
   eq('accordo oltre la fine della riga',P('C          G\nciao').cp,'[C]ciao       [G]');
@@ -307,6 +308,31 @@ function run(C){
   eq('importo una registrazione: uguale',C.mergeMemo(me('a','t1',''),me('a','t1','2026-12-12T10:00:00Z')),'same');
   eq('importo una registrazione: associata dopo sull\'altro dispositivo',C.mergeMemo(me('a','',''),me('a','t1','2026-12-12T10:00:00Z')),'rep');
   eq('importo una registrazione: cambiata dopo qui, resta',C.mergeMemo(me('a','t2','2026-12-13T10:00:00Z'),me('a','t1','2026-12-12T10:00:00Z')),'keep');
+  /* --- testo copiato da un sito di accordi (frasi inventate) --- */
+  const sito=P('Vento di mare Chords by Gli Inventati\nShare\nDifficulty: novice\nTuning: E A D G B E\nKey: A\nCapo: 2nd fret\n\nAm  x02210\nG   320003\n\n[Intro]\nG  D\n\n[Verse 1]\nG          D\nConto le barche ferme\ne|---0---2---|\nB|---1---3---|\nEm         C\nla sera arriva\n\nX\nhttps://esempio.test/x');
+  eq('sito: titolo, artista, capo',[sito.title,sito.artist,sito.capo],['Vento di mare','Gli Inventati',2]);
+  eq('sito: «Key: A» con capo 2 e forme di Sol: resta Sol',sito.key,'G');
+  eq('sito: via diagrammi, intavolatura, indirizzi e pulsanti',sito.cp,'{comment: Intro}\n[G]   [D]\n\n{comment: Strofa 1}\n[G]Conto le ba[D]rche ferme\n[Em]la sera arr[C]iva');
+  eq('sito: dice quante righe ha tolto',sito.tolte,9);
+  eq('sito: «Tuning» e «Key» non diventano accordi',P('Tuning: E A D G B E\nKey: C\n\nC     G\nuna riga').cp,'[C]una ri[G]ga');
+  eq('sito: «Accordi X di Y»',(r=>[r.title,r.artist])(P('Accordi Vento di mare di Gli Inventati\nC\nuno')),['Vento di mare','Gli Inventati']);
+  eq('sito: titolo e artista su due righe',(r=>[r.title,r.artist,r.cp])(P('Vento di mare\ndi Gli Inventati\n\nC\nuno')),['Vento di mare','Gli Inventati','[C]uno']);
+  eq('sito: titolo seguito subito da una sezione',(r=>[r.title,r.cp])(P('Vento di mare\n[Verse]\nC\nuno')),['Vento di mare','{comment: Strofa}\n[C]uno']);
+  eq('due righe di testo senza accordi non diventano titolo',P('prima riga\nseconda riga\n\nterza riga').title,'');
+  eq('sito: righe distanziate, le riavvicino',P('C\n\nuno\n\nG\n\ndue\n\n\nF\n\ntre').cp,'[C]uno\n[G]due\n\n[F]tre');
+  eq('sito: spazi speciali',P('C\u00a0\u00a0\u00a0\u00a0\u00a0G\nuna riga').cp,'[C]una ri[G]ga');
+  eq('etichetta tra quadre non prevista',P('[Strofa finale]\nC\nuno').cp,'{comment: Strofa finale}\n[C]uno');
+  eq('numero di riga riferito al testo incollato',P('Capo: 2\nX\n\nAm G e poi\naltra riga\nC\nuno').dub.map(d=>d.n),[4]);
+  const ml=l=>{const r=C.metaLine(l);return r&&[r.k,r.v]};
+  eq('capo: modi di scriverlo',['Capo 3','Capotasto: 2° tasto','Capo: no capo','(Capo al 4 tasto)','Capo II'].map(ml),[['capo',3],['capo',2],['capo',0],['capo',4],['capo',2]]);
+  eq('tonalità: modi di scriverla',['Tonalità: Lam','Key: A minor','Key: Bb','Key: boh'].map(ml),[['key','Lam'],['key','Am'],['key','Bb'],null]);
+  eq('una frase che comincia con «Capo» resta testo',[ml('Capo dei miei sogni'),ml('Capo 2 di novembre')],[null,null]);
+  eq('tempo',['Tempo: 92','120 bpm'].map(ml),[['bpm',92],['bpm',120]]);
+  eq('parole uguali ai pulsanti dei siti restano, se sono in mezzo al brano',P('C\nsalva\nG\nsalva\nC\nuno').cp,'[C]salva\n[G]salva\n[C]uno');
+  eq('accordi ammucchiati a sinistra: avviso',[P('C G Am\nuna riga lunga di parole\nF C G\nuna riga lunga di parole\nC G Am\nuna riga lunga di parole').stretti,t1.stretti],[true,false]);
+  const cs=C.capoToSound('[G]uno [D/F#]due [*x2]','G',2);
+  eq('capo del sito: da forme a suono',[cs.key,cs.cp],['A','[A]uno [E/G#]due [*x2]']);
+  eq('capo del sito: le forme mostrate tornano quelle del sito',['A','E/G#'].map(c=>shape2(c,'A',2)),['G','D/F#']);
 }
 const fr=document.getElementById('app');
 fr.addEventListener('load',()=>{

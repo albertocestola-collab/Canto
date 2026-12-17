@@ -10,5 +10,6 @@ Un fatto per file. Prima di aggiungerne uno, controlla se ce n'è già uno da ag
 - [Riscaldamento: scelte](decisione-tappa3.md) — estensione di base La2–Mi4, suono sintetizzato, pausa in secondo piano, diario da 30 s
 - [Quaderno: scelte](decisione-quaderno.md) — fatto prima della tappa 4, stesso id tra testo e brano, memo nel backup, vince il testo più recente
 - [Registrazioni e revisione v5](decisione-v5.md) — associare a testo o cover, si tengono quando elimini, si registra cambiando pagina, regole di aspetto
+- [Importare dai siti](decisione-importare.md) — Alberto copia da siti di accordi: si seleziona e si copia dal PC, F12 solo di riserva, niente foto
 - [Prove nel browser](prove-service-worker.md) — il service worker serve la copia: toglierlo prima di ricaricare
 - [Problemi aperti](problemi-aperti.md) — cose note da sistemare o da verificare sull'iPhone
