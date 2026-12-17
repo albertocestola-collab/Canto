@@ -1,6 +1,6 @@
 # Stato di Canto
 
-Aggiornato: 17/12/2026 · versione `canto-v8`
+Aggiornato: 17/12/2026 · versione `canto-v9`
 
 ## Tappe
 - [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta, provata in locale e **pubblicata** il 14/12/2026
@@ -40,6 +40,7 @@ Aggiornato: 17/12/2026 · versione `canto-v8`
 - [x] **Vista grande e playlist** (17/12/2026, `canto-v8`). Alberto: «si vede la canzone intera… più grande», «non mi piace palco», «voglio la barra principale
       il pulsante registra modifica», «playlist personalizzate avendone una base… tutti i brani». «Canta» ingrandisce la canzone dentro la sua pagina;
       il palco è stato tolto; le scalette sono diventate playlist con «Tutti i brani» come base. 279 prove.
+      `canto-v9`, stesso giorno: nella vista grande Alberto voleva la trasposizione e il titolo grande; aggiunti.
       **In attesa**: la prova di Alberto sull'iPhone (due dita, scorrimento).
 
 ## Richieste di Alberto in attesa

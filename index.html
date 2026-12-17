@@ -391,8 +391,8 @@ body.grande .split{display:block}body.grande .side{display:none}body.grande .det
 body.grande .split .back.root{display:inline-flex}
 .topbar.big{position:sticky;top:var(--top);z-index:11;background:var(--bg);margin:0 -12px 4px;padding:5px 12px;gap:4px}
 .topbar.big .recslot .btn{padding-left:14px;padding-right:14px}
-.bighead{display:flex;align-items:center;gap:4px;margin-bottom:10px}
-.bighead>div{flex:1;min-width:0}.bighead h1{font-size:1.25rem;line-height:1.2}.bighead small{color:var(--muted)}
+.bighead{margin:2px 0 10px}.bighead h1{font-size:1.9rem}.bighead small{display:block;color:var(--muted);font-size:1rem;margin-top:3px}
+.bigbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 /* il testo che scorre non finisce sotto l'orologio dell'iPhone */
 body.grande::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:12}
 #gfab{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;gap:4px;background:var(--surface-2);border-radius:32px;box-shadow:var(--shadow)}
@@ -1335,7 +1335,7 @@ function songViewHTML(s){
   if(s.tags.length)meta.push(esc(s.tags.join(', ')));
   const capo=o.capo?'<div class="capoinfo">'+(key?'<b>Capo '+o.capo+'</b>: suoni in '+esc(CantoCore.keyName(key,o.sound,o.nt,o.mode))+', con le forme di <b>'+esc(CantoCore.keyName(key,o.semis,o.nt,o.mode))+'</b> che vedi qui.':'<b>Capo '+o.capo+'</b>')+'</div>':'';
   const v=S.view,sc=v.sc?scById(v.sc):null,ids=sc?scIds(sc):[],id=esc(s.id);
-  if(S.big)return grandeHTML(s,o,key,sc,ids);
+  if(S.big)return grandeHTML(s,o,sc,ids,capo);
   return '<div class="topbar">'+backBtn('list',sc?sc.nome:'Brani','','root')+'<span class="sp"></span>'+
       recSlot(s.id,'Registra')+ib('edit','edit','Modifica il brano','data-id="'+id+'"','plain')+ib('more','song-more','Altro: playlist, file, elimina','data-id="'+id+'"','plain')+'</div>'+
     (sc?'<div class="scnav">'+ib('back','sc-step','Brano precedente','data-d="-1"'+(v.i>0?'':' disabled'))+'<span>'+(v.i+1)+' di '+ids.length+'</span>'+ib('next','sc-step','Brano successivo','data-d="1"'+(v.i<ids.length-1?'':' disabled'))+'</div>':'')+
@@ -1346,13 +1346,15 @@ function songViewHTML(s){
     '<div class="song">'+songHTML(s.cp,o)+'</div>'+memoCard(s.id);
 }
 /* vista grande: stessa pagina, stessi pulsanti in alto e in basso, ma la canzone occupa tutto il resto */
-function grandeHTML(s,o,key,sc,ids){
+function grandeHTML(s,o,sc,ids,capo){
   const v=S.view,id=esc(s.id),nx=sc&&songById(ids[v.i+1]);
-  const sub=[sc?(v.i+1)+' di '+ids.length:'',key?CantoCore.keyName(key,o.sound,o.nt,o.mode):'',o.capo?'capo '+o.capo:''].filter(Boolean).join(' · ');
+  const sub=[s.artist,sc?(v.i+1)+' di '+ids.length:''].filter(Boolean).join(' · ');
   return '<div class="topbar big">'+backBtn('list',sc?sc.nome:'Brani','','root short')+'<span class="sp"></span>'+recSlot(s.id,'Registra')+
       ib('edit','edit','Modifica il brano','data-id="'+id+'"','plain')+ib('more','song-more','Altro: playlist, file, elimina','data-id="'+id+'"','plain')+ib('small','grande','Torna alla vista normale')+'</div>'+
-    '<div class="bighead"><div><h1 data-h>'+esc(s.title)+'</h1><small>'+esc(sub)+'</small></div>'+
-      '<button class="tbtn plain" data-act="gsz" data-d="-1" aria-label="Testo più piccolo" style="font-size:.95rem">A−</button><button class="tbtn plain" data-act="gsz" data-d="1" aria-label="Testo più grande">A+</button></div>'+
+    '<div class="bighead"><h1 data-h>'+esc(s.title)+'</h1>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
+    '<div class="bigbar">'+stepHTML(s,'tr','tr0')+'<button class="tbtn" data-act="vista" aria-label="'+(o.capo?'Capotasto '+o.capo:'Capotasto')+', nomi degli accordi, la mia tonalità">'+(o.capo?'Capo '+o.capo:'Capo')+'</button>'+
+      '<div class="step" role="group" aria-label="Grandezza del testo"><button class="tbtn" data-act="gsz" data-d="-1" aria-label="Testo più piccolo" style="font-size:.95rem">A−</button><button class="tbtn" data-act="gsz" data-d="1" aria-label="Testo più grande">A+</button></div></div>'+
+    capo+
     '<div class="song" id="gsong" data-act="gtap">'+songHTML(s.cp,o)+'</div>'+
     (nx?'<div class="pend"><button class="btn pri" data-act="sc-step" data-d="1">Prossimo: '+esc(nx.title)+ic('next')+'</button></div>':'')+memoCard(s.id);
 }
@@ -1361,7 +1363,7 @@ const segHTML=(act,cur,arr,lab)=>'<div class="seg" role="group" aria-label="'+la
 function vistaHTML(s){
   const o=trOpts(s),key=songKey(s),cur=key?CantoCore.keyName(key,o.sound,'orig',o.mode):'',mine=!!(s.myKey&&cur&&CantoCore.semisBetween(s.myKey,cur)===0);
   return '<div class="opt"><span>Capotasto</span><span class="step" role="group" aria-label="Capotasto">'+ib('minus','capo','Capotasto più giù','data-d="-1"'+(o.capo?'':' disabled'))+'<b>'+(o.capo||'no')+'</b>'+ib('plus','capo','Capotasto più su','data-d="1"'+(o.capo<11?'':' disabled'))+'</span></div>'+
-    '<div class="opt"><span>Grandezza del testo</span><span class="step" role="group" aria-label="Grandezza del testo">'+ib('minus','sz','Testo più piccolo','data-d="-1"')+'<b>'+esc(lsGet('ct-dim','19'))+'</b>'+ib('plus','sz','Testo più grande','data-d="1"')+'</span></div>'+
+    '<div class="opt"><span>Grandezza del testo</span><span class="step" role="group" aria-label="Grandezza del testo">'+ib('minus',S.big?'gsz':'sz','Testo più piccolo','data-d="-1"')+'<b>'+esc(S.big?gSize():lsGet('ct-dim','19'))+'</b>'+ib('plus',S.big?'gsz':'sz','Testo più grande','data-d="1"')+'</span></div>'+
     (key?'<div class="opt"><span>'+(mine?esc(keyShow(cur))+' è la tua tonalità':'Canti meglio in '+esc(keyShow(cur))+'?')+'<br><small style="font-weight:400">'+(mine?'Il brano si apre già così.':'Salvala: il brano si aprirà già così.')+'</small></span><button class="btn" data-act="mykey" aria-pressed="'+mine+'">'+ic(mine?'x':'star')+(mine?'Togli':'Salva')+'</button></div>':'')+
     '<div class="opt col"><span>Accordi</span>'+segHTML('set-nt',o.nt,[['orig','Come scritti'],['it','Do Re Mi'],['en','C D E']],'Nomi degli accordi')+segHTML('acc',o.mode,[['auto','Automatico'],['#','Diesis ♯'],['b','Bemolle ♭']],'Diesis o bemolle')+'</div>';
 }
@@ -2440,7 +2442,7 @@ const ACT={
   grande:()=>{const r=gRiga();S.big=!S.big;lsSet('ct-grande',S.big?'1':'0');render();gTorna(r)},
   gplay:()=>{if(P.play)gStop();else gPlay()},
   gtap:()=>{if(P.play)gStop()},
-  gsz:b=>gSet(Math.max(16,Math.min(64,gSize()+3*parseInt(b.dataset.d,10))),true),
+  gsz:b=>{gSet(Math.max(16,Math.min(64,gSize()+3*parseInt(b.dataset.d,10))),true);sheetRefresh()},
   gvel:b=>{const s=songById(P.id);if(!s)return;s.vel=Math.max(5,Math.min(150,(s.vel||VEL_DEF)+5*parseInt(b.dataset.d,10)));gFab();saveSongSoon(s)},
   run:b=>{const r=routineById(b.dataset.id);if(r)runStart(r.passi,r.nome,'routine')},
   'v-ex':b=>{const e=exById(b.dataset.id);if(e)runStart([{es:e.id,min:999}],e.nome,'esercizio')},

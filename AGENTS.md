@@ -139,7 +139,7 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    Viste del Repertorio (`S.view`): `list` (con `S.pl` = playlist scelta), `song` (con `sc` e `i` se aperto da una scaletta),
    `edit`, `scaletta` (ordina, rinomina, elimina una playlist).
 3. **Vista grande** («Canta», `S.big`, `grandeHTML`, motore in `P`): è la **stessa pagina** del brano, con la barra dei pulsanti e il menu in basso;
-   spariscono solo intestazione e comandi, e la canzone occupa il resto. Niente strati sopra l'app (il vecchio «palco» è stato tolto: ad Alberto non piaceva).
+   restano anche titolo grande, tonalità −/+, «Capo» (apre il foglio «Vista») e A−/A+ (`.bigbar`, scorre via con il testo); la canzone occupa il resto. Niente strati sopra l'app (il vecchio «palco» è stato tolto: ad Alberto non piaceva).
    Ricordata in `ct-grande`. `gSync()` (chiamata da `render()`) accende e spegne schermo acceso e pulsante `#gfab`.
    Scorrimento della pagina calcolato dal tempo passato; un tocco sul testo lo ferma; si ferma alla fine del brano. Due dita = grandezza (`ct-pdim`).
    Cambiando vista o grandezza la riga che stai leggendo resta al suo posto (`gRiga`/`gTorna`).
