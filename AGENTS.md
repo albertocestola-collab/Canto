@@ -57,12 +57,13 @@ Un brano (`normSong()` in index.html ripulisce sempre i dati, anche quelli impor
 - `myKey` = «la mia tonalità» (come nome, es. «A»): all'apertura il brano si mostra già trasposto lì (`trInit`).
 - `capo` = il capotasto che usi tu: gli accordi mostrati sono le **forme da suonare** (trasposti di `suono − capo`),
   e un riquadro dice «Capo 2: suoni in La, con le forme di Sol». `trOpts()` dà `sound` (quello che suoni) e `semis` (le forme).
-- `vel` = velocità dello scorrimento nel palco (pixel al secondo, 0 = 30 di base), salvata per brano.
+- `vel` = velocità dello scorrimento nella vista grande (pixel al secondo, 0 = 30 di base), salvata per brano.
 - `tags`: liberi, separati da virgola nell'editor; suggeriti «da studiare», «pronta», «falsetto» e quelli già usati.
 
-**Scalette**: stanno nelle impostazioni, chiave `scalette` = lista di `{ id, nome, brani:[id…], creata, aggiornata }`
+**Playlist** (fino alla v7 «scalette»; nel codice e nei dati si chiamano ancora così): stanno nelle impostazioni, chiave `scalette` = lista di `{ id, nome, brani:[id…], creata, aggiornata }`
 (niente archivio nuovo: il database resta alla versione 1). `normSc()` le ripulisce. Eliminare un brano lo toglie dalle scalette;
 i brani che non esistono più vengono ignorati (`scIds`).
+«Tutti i brani» non è una playlist salvata: è `S.pl===''` (la scelta sta in `ct-pl`). Un brano nuovo aggiunto mentre sei in una playlist ci entra da solo.
 
 **Voce (tappa 3)**: gli esercizi (`CantoCore.ESERCIZI`) sono dati: `note` = semitoni dalla tonica, `durs` = battiti
 (con `gliss:true` sono i punti della sirena), `gate` per lo staccato, `passo` per salire di più semitoni, `dir:'giu'` per scendere.
@@ -85,14 +86,14 @@ Un testo nuovo lasciato vuoto sparisce (`quadLeave`); uno già scritto mai.
 `memoSet` cambia nome o associazione e aggiorna `aggiornato`. Si associano da Quaderno → Registrazioni, dal menu ⋯, o dalla pagina del brano («Associa una registrazione già fatta»).
 In memoria (`S.memi`) ci sono solo i dati, non i suoni. «Sposta nel Repertorio» crea il brano **con lo stesso id** e toglie il testo
 in una sola transazione: le registrazioni restano attaccate. Eliminando un testo o un brano la conferma ha «Tieni le registrazioni nel Quaderno», già spuntata: diventano libere, con il titolo nel nome.
-Registrare: `recStart` / `recStop` (aspetta il salvataggio). Si continua a registrare **cambiando pagina**; si ferma con «Ferma» (barra in basso o palco),
+Registrare: `recStart` / `recStop` (aspetta il salvataggio). Si continua a registrare **cambiando pagina**; si ferma con «Ferma» (barra in basso),
 bloccando il telefono o dopo 15 minuti, e **salva** sempre.
 
 Impostazioni nel database: `backupMemo` (metti i memo nel backup, di base sì), `notazione` (`orig` | `it` | `en`), `scalette`, `voceMin` / `voceMax` (MIDI, di base 45 = La2 e 64 = Mi4,
 almeno un'ottava di distanza), `timbro` (`piano` | `sine`), `routine`, `primoUso`, `ultimoBackup`, `esempi` (i brani di esempio
 sono già stati aggiunti una volta: se Alberto li cancella non tornano).
 Nel localStorage (proprie del dispositivo): `ct-tema` (`scuro` | `chiaro` | `auto`), `ct-dim` (grandezza del testo),
-`ct-pdim` (grandezza del testo nel palco), `ct-ui` (`100` | `115` | `130`, grandezza di tutta l'app), `ct-ord` (`az` | `rec` | `new`, ordine dei brani),
+`ct-pdim` (grandezza del testo nella vista grande), `ct-grande` (`1` = vista grande), `ct-pl` (playlist scelta), `ct-ui` (`100` | `115` | `130`, grandezza di tutta l'app), `ct-ord` (`az` | `rec` | `new`, ordine dei brani),
 `ct-aperti` (gli ultimi brani aperti), `ct-bozza` (brano nuovo lasciato a metà: l'elenco propone «Riprendi»), `ct-tab`, `ct-sil` (l'avviso «togli il silenzioso» è già stato dato).
 Nomi delle note: 60 = Do4 = Do centrale (`noteLabel`).
 
@@ -135,21 +136,23 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    - `semisBetween` (la strada più corta tra due tonalità, −5…+6), `keyName` (nome della tonalità spostata), `songToChordPro`.
 2. **App**: database, stato `S`, pagine (`repHTML`, `songViewHTML`, `editHTML`, `datiHTML`), azioni in `ACT`
    (i pulsanti hanno `data-act`, un solo gestore dei clic), avvio in `boot()`.
-   Viste del Repertorio (`S.view`): `list` (con `S.list` = `brani` | `scalette`), `song` (con `sc` e `i` se aperto da una scaletta),
-   `edit`, `scaletta`.
-3. **Palco** (`P`, `palcoOpen`/`palcoClose`): strato a tutto schermo sopra l'app. Scorrimento con `requestAnimationFrame`
-   calcolato dal tempo passato (non dai fotogrammi); un tocco sul testo mette in pausa; se sposti il testo con il dito riparte da lì.
-   Schermo acceso con la Wake Lock API (ripresa quando l'app torna visibile); schermo intero sul PC (non nell'app installata).
-   Tastiera e pedali Bluetooth: spazio = scorri/pausa, ←/→ = brano prima/dopo, ↑/↓ o PagSu/PagGiù = mezza pagina, Esc = esci.
+   Viste del Repertorio (`S.view`): `list` (con `S.pl` = playlist scelta), `song` (con `sc` e `i` se aperto da una scaletta),
+   `edit`, `scaletta` (ordina, rinomina, elimina una playlist).
+3. **Vista grande** («Canta», `S.big`, `grandeHTML`, motore in `P`): è la **stessa pagina** del brano, con la barra dei pulsanti e il menu in basso;
+   spariscono solo intestazione e comandi, e la canzone occupa il resto. Niente strati sopra l'app (il vecchio «palco» è stato tolto: ad Alberto non piaceva).
+   Ricordata in `ct-grande`. `gSync()` (chiamata da `render()`) accende e spegne schermo acceso e pulsante `#gfab`.
+   Scorrimento della pagina calcolato dal tempo passato; un tocco sul testo lo ferma; si ferma alla fine del brano. Due dita = grandezza (`ct-pdim`).
+   Cambiando vista o grandezza la riga che stai leggendo resta al suo posto (`gRiga`/`gTorna`).
+   Tastiera e pedali: spazio = scorri/pausa, ←/→ = brano prima/dopo nella playlist, PagSu/PagGiù = mezza pagina, Esc = vista normale.
    Con `index.html?prove` l'app non parte (niente database né service worker): serve a `test.html`.
 
 4. **Cose comuni a tutte le pagine** (dalla `canto-v5`):
    - **Barra in basso** (`#dock`, `dock()`): registrazione in corso, ascolto (posizione, −10 s, chiudi), riscaldamento lasciato aperto.
-     È l'unico posto per fermare una registrazione, oltre al palco.
+     È l'unico posto per fermare una registrazione.
    - **Gesto «indietro»**: quando si è dentro qualcosa c'è **una** voce finta nella cronologia; `popstate` fa la stessa cosa del pulsante «‹»
-     (chiude il pannello, esce dal palco, mette in pausa l'esercizio, chiede prima di buttare un brano non salvato).
+     (chiude il pannello, mette in pausa l'esercizio, chiede prima di buttare un brano non salvato).
    - `go()` = cambia pagina (fuoco sul titolo, posizione dell'elenco ricordata); `render()` = ridisegna e rimette il fuoco dov'era (`focusSel`/`refocus`).
-   - Sotto un pannello o il palco la pagina è `inert`. `say()` annuncia ai lettori di schermo. `openSheet`/`closeSheet` per i pannelli.
+   - Sotto un pannello la pagina è `inert`. `say()` annuncia ai lettori di schermo. `openSheet`/`closeSheet` per i pannelli.
    - Icone: solo `ic('nome')` (SVG in `IC`); pulsante con la sola icona: `ib()`, che vuole sempre l'etichetta. Niente emoji nell'interfaccia.
    - PC (da 900 px): nel Repertorio elenco a sinistra e brano a destra (`.split`, `WIDE`).
 
@@ -178,7 +181,7 @@ Promemoria del backup dopo 14 giorni (solo se ci sono brani non di esempio).
    (`navigator.serviceWorker.getRegistrations()` → `unregister()`, `caches.keys()` → `caches.delete()`).
 3. Prova a **375 × 812** e a **1280 × 800**, con dati di prova che poi cancelli (alla fine: `indexedDB.deleteDatabase('canto-db')`
    e le chiavi `ct-*` del localStorage di localhost). Nessun errore nella console.
-4. Prove senza browser: `node .claude/prove.js` (esegue `test.html`; solo sul disco). Controllo automatico di contrasti, etichette, grandezza dei pulsanti e sbordi su 22 schermate: `.claude/seed.js` (dati inventati) e `.claude/a11y.js`,
+4. Prove senza browser: `node .claude/prove.js` (esegue `test.html`; solo sul disco). Controllo automatico di contrasti, etichette, grandezza dei pulsanti e sbordi su 23 schermate: `.claude/seed.js` (dati inventati) e `.claude/a11y.js`,
    da eseguire nella console (solo sul disco, fuori da git). `window.LARGO` = larghezza dello schermo; risultato in `window.A11Y`.
 5. `http://localhost:8765/test.html`: devono passare tutte le prove («Tutte le N prove passate»).
    A ogni funzione di calcolo nuova (es. il riconoscimento della nota nella tappa 4) si aggiungono prove con casi veri.

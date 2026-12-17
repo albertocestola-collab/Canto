@@ -1,6 +1,6 @@
 # Stato di Canto
 
-Aggiornato: 17/12/2026 · versione `canto-v7`
+Aggiornato: 17/12/2026 · versione `canto-v8`
 
 ## Tappe
 - [x] **Tappa 1 – Il repertorio che si usa** (14/12/2026). Fatta, provata in locale e **pubblicata** il 14/12/2026
@@ -36,6 +36,11 @@ Aggiornato: 17/12/2026 · versione `canto-v7`
       «Salva e incolla il prossimo», pulizia del testo copiato, capotasto del sito, avviso dei doppioni, guida nell'app, codice da F12. 272 prove.
       `canto-v7`: salta l'intestazione di Ultimate Guitar, provato con un brano vero mandato da Alberto (non salvato da nessuna parte). 279 prove.
       **In attesa**: la prova di Alberto con i siti che usa davvero.
+
+- [x] **Vista grande e playlist** (17/12/2026, `canto-v8`). Alberto: «si vede la canzone intera… più grande», «non mi piace palco», «voglio la barra principale
+      il pulsante registra modifica», «playlist personalizzate avendone una base… tutti i brani». «Canta» ingrandisce la canzone dentro la sua pagina;
+      il palco è stato tolto; le scalette sono diventate playlist con «Tutti i brani» come base. 279 prove.
+      **In attesa**: la prova di Alberto sull'iPhone (due dita, scorrimento).
 
 ## Richieste di Alberto in attesa
 - (nessuna)
